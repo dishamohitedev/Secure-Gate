@@ -3,99 +3,85 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-  <title>Secure Gate </title>
-  <!-- Google Fonts: Poppins -->
+  <title>Secure Gate</title>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Font Awesome 6 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-  <!-- Custom CSS -->
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="orb orb1"></div>
 <div class="orb orb2"></div>
-
+ 
 <div class="container">
-  <!-- navbar -->
   <div class="navbar">
     <div class="logo">
       <div class="logo-icon"><i class="fas fa-shield-alt"></i></div>
-      <h1>Secure Gate </h1>
+      <h1>Secure Gate</h1>
     </div>
   </div>
-
-  <!-- Hero section -->
+ 
   <div class="hero">
-   
-    <h1> <span class="gradient-text"> Apartment Visitor Security & Fake Entry Detection </span></h1>
+    <h1><span class="gradient-text">Apartment Visitor Security &amp; Fake Entry Detection</span></h1>
+    <p class="hero-desc">AI-powered visitor management with OTP verification, real-time fraud detection, and role-based dashboards.</p>
     <button class="login-trigger" id="showLoginBtn"><i class="fas fa-sign-in-alt"></i> Login</button>
   </div>
-
-  <!-- 3 feature cards -->
+ 
   <div class="features-mini">
     <div class="feature-mini-card" style="--i:1">
-      <div class="feature-icon-circle">
-        <i class="fas fa-shield-virus"></i>
-      </div>
+      <div class="feature-icon-circle"><i class="fas fa-shield-virus"></i></div>
       <h3>Smart Anomaly Scan</h3>
-      <p>Advanced AI scans visitor patterns & flags unusual access attempts across apartment blocks.</p>
+      <p>Advanced AI scans visitor patterns &amp; flags unusual access attempts across apartment blocks.</p>
     </div>
     <div class="feature-mini-card" style="--i:2">
-      <div class="feature-icon-circle">
-        <i class="fas fa-chart-line"></i>
-      </div>
+      <div class="feature-icon-circle"><i class="fas fa-chart-line"></i></div>
       <h3>Live Dashboard</h3>
-      <p>Visitor metrics, active alerts & smart lockers at a glance. Real-time security overview.</p>
+      <p>Visitor metrics, active alerts &amp; smart lockers at a glance. Real-time security overview.</p>
     </div>
     <div class="feature-mini-card" style="--i:3">
-      <div class="feature-icon-circle">
-        <i class="fas fa-users-cog"></i>
-      </div>
+      <div class="feature-icon-circle"><i class="fas fa-users-cog"></i></div>
       <h3>Role Control</h3>
-      <p>Guard, Resident, Admin — dynamic access & permissions tailored to each role.</p>
+      <p>Guard, Resident, Admin — dynamic access &amp; permissions tailored to each role.</p>
     </div>
   </div>
-
+ 
   <div class="footer-light">
-    <span>© 2025 Secure Gate </span>
+    <span>© 2025 Secure Gate</span>
     <span><i class="fas fa-shield-virus"></i> Real-time Fake Entry Detection</span>
   </div>
 </div>
-
-<!-- LOGIN MODAL -->
+ 
+<!-- ROLE SELECTION MODAL -->
 <div id="loginModal" class="login-overlay">
   <div class="login-card">
     <h2>Secure Access</h2>
     <div class="login-sub">Choose your role to continue</div>
-    
-    <div class="role-option" data-role="guard">
+ 
+    <div class="role-option" onclick="goToLogin('guard')">
       <div class="role-icon"><i class="fas fa-user-shield"></i></div>
-      <div class="role-info">
-        <h4>Guard</h4>
-        <p>Manage visitor entries, view logbook & lockers</p>
-      </div>
+      <div class="role-info"><h4>Guard</h4><p>Manage visitor entries, view logbook &amp; lockers</p></div>
+      <i class="fas fa-chevron-right" style="margin-left:auto;color:#4F9EFF;"></i>
     </div>
-    
-    <div class="role-option" data-role="resident">
+    <div class="role-option" onclick="goToLogin('resident')">
       <div class="role-icon"><i class="fas fa-home"></i></div>
-      <div class="role-info">
-        <h4>Resident</h4>
-        <p>View visitors & security alerts for your apartment</p>
-      </div>
+      <div class="role-info"><h4>Resident</h4><p>View visitors &amp; security alerts for your apartment</p></div>
+      <i class="fas fa-chevron-right" style="margin-left:auto;color:#4F9EFF;"></i>
     </div>
-    
-    <div class="role-option" data-role="admin">
+    <div class="role-option" onclick="goToLogin('admin')">
       <div class="role-icon"><i class="fas fa-crown"></i></div>
-      <div class="role-info">
-        <h4>Admin</h4>
-        <p>Full system control & analytics</p>
-      </div>
+      <div class="role-info"><h4>Admin</h4><p>Full system control &amp; analytics</p></div>
+      <i class="fas fa-chevron-right" style="margin-left:auto;color:#4F9EFF;"></i>
     </div>
-    
+ 
     <button class="close-login" id="closeLoginBtn"><i class="fas fa-times"></i> Cancel</button>
   </div>
 </div>
-
-<script src="script.js"></script>
+ 
+<script>
+  const modal = document.getElementById('loginModal');
+  document.getElementById('showLoginBtn').addEventListener('click', () => modal.classList.add('active'));
+  document.getElementById('closeLoginBtn').addEventListener('click', () => modal.classList.remove('active'));
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('active'); });
+  function goToLogin(role) { window.location.href = `login.html?role=${role}`; }
+</script>
 </body>
 </html>
