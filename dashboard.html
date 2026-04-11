@@ -262,36 +262,39 @@
     .modal-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
     .modal-detail-box { background:rgba(79,158,255,0.07); border-radius:14px; padding:14px; margin:12px 0; font-size:0.82rem; line-height:1.9; display:none; }
  
+ 
     /* ── VENDOR CARDS ── */
     .vendor-card { background:rgba(10,15,28,0.92); border:1px solid rgba(79,158,255,0.12); border-radius:22px; padding:18px 20px; margin-bottom:14px; display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; transition:all .22s; }
-    .vendor-card:hover { border-color:rgba(79,158,255,0.28); transform:translateY(-2px); }
-    .vendor-avatar { width:52px; height:52px; border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0; }
-    .va-plumber    { background:rgba(79,158,255,0.16); color:#4F9EFF; }
-    .va-electrician{ background:rgba(220,200,50,0.16);  color:#DCC832; }
-    .va-carpenter  { background:rgba(180,120,60,0.18);  color:#E0A060; }
-    .va-cleaning   { background:rgba(45,189,118,0.16);  color:#2DBD76; }
-    .va-delivery   { background:rgba(150,80,255,0.16);  color:#9650FF; }
-    .va-pest       { background:rgba(220,60,60,0.16);   color:#FF7070; }
-    .va-ac         { background:rgba(100,200,255,0.16); color:#64C8FF; }
-    .va-grocery    { background:rgba(60,200,100,0.16);  color:#3CC864; }
-    .va-laundry    { background:rgba(200,160,255,0.16); color:#C8A0FF; }
-    .va-other      { background:rgba(100,120,160,0.16); color:#8090B0; }
-    .vendor-info { flex:1; min-width:0; }
-    .vendor-name { font-size:.92rem; font-weight:600; margin-bottom:3px; }
-    .vendor-meta { font-size:.72rem; color:#5A7098; margin-bottom:8px; line-height:1.7; }
-    .trust-bar-wrap { display:flex; align-items:center; gap:10px; margin-bottom:6px; }
-    .trust-bar-bg { flex:1; max-width:160px; height:7px; background:rgba(255,255,255,0.07); border-radius:10px; overflow:hidden; }
-    .trust-bar-fill { height:100%; border-radius:10px; transition:width .6s cubic-bezier(.2,.9,.4,1); }
-    .trust-score-num { font-size:.75rem; font-weight:700; }
-    .trust-excellent { color:#2DBD76; }
-    .trust-good      { color:#4F9EFF; }
-    .trust-fair      { color:#E0A030; }
-    .trust-poor      { color:#FF7070; }
-    .vendor-tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
-    .vendor-tag { padding:3px 10px; border-radius:20px; font-size:.65rem; font-weight:600; }
-    .vt-verified { background:rgba(45,189,118,.14); color:#2DBD76; }
-    .vt-category { background:rgba(79,158,255,.14); color:#4F9EFF; }
-    .vt-visits   { background:rgba(150,80,255,.14); color:#9650FF; }
+    .vendor-card:hover { border-color:rgba(79,158,255,0.35); transform:translateY(-2px); box-shadow:0 12px 28px rgba(0,0,0,0.3); }
+    .vendor-avatar { width:54px; height:54px; border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:1.4rem; flex-shrink:0; }
+    .va-plumber    { background:rgba(79,158,255,0.18); color:#4F9EFF; }
+    .va-electrician{ background:rgba(220,200,50,0.18);  color:#DCC832; }
+    .va-carpenter  { background:rgba(180,120,60,0.2);  color:#E0A060; }
+    .va-cleaning   { background:rgba(45,189,118,0.18);  color:#2DBD76; }
+    .va-delivery   { background:rgba(150,80,255,0.18);  color:#9650FF; }
+    .va-pest       { background:rgba(220,60,60,0.18);   color:#FF7070; }
+    .va-ac         { background:rgba(100,200,255,0.18); color:#64C8FF; }
+    .va-grocery    { background:rgba(60,200,100,0.18);  color:#3CC864; }
+    .va-laundry    { background:rgba(200,160,255,0.18); color:#C8A0FF; }
+    .va-other      { background:rgba(100,120,160,0.18); color:#8090B0; }
+    .vendor-info   { flex:1; min-width:0; }
+    .vendor-name   { font-size:.93rem; font-weight:600; margin-bottom:3px; }
+    .vendor-meta   { font-size:.72rem; color:#5A7098; margin-bottom:8px; line-height:1.75; }
+    .trust-row     { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+    .trust-bar-bg  { flex:1; max-width:180px; height:8px; background:rgba(255,255,255,0.07); border-radius:10px; overflow:hidden; }
+    .trust-bar-fill{ height:100%; border-radius:10px; transition:width .7s cubic-bezier(.2,.9,.4,1); }
+    .trust-num     { font-size:.78rem; font-weight:700; }
+    .tc-excellent  { color:#2DBD76; }
+    .tc-good       { color:#4F9EFF; }
+    .tc-fair       { color:#E0A030; }
+    .tc-poor       { color:#FF7070; }
+    .vendor-tags   { display:flex; gap:6px; flex-wrap:wrap; }
+    .vtag          { padding:3px 10px; border-radius:20px; font-size:.65rem; font-weight:600; }
+    .vtag-verified { background:rgba(45,189,118,.15); color:#2DBD76; }
+    .vtag-cat      { background:rgba(79,158,255,.15);  color:#4F9EFF; }
+    .vtag-visits   { background:rgba(150,80,255,.15);  color:#9650FF; }
+    .vtag-unverified{ background:rgba(220,160,40,.12); color:#E0A030; }
+    .star-display  { color:#FFD050; font-size:.85rem; letter-spacing:1px; }
  
     /* ── SECTIONS ── */
     .section { display:none; }
@@ -435,10 +438,7 @@
   <div class="section" id="entry-section">
     <div class="page-header">
       <div><h1 data-t="visitorEntry">Visitor Entry</h1><p data-t="walkInSubtitle">Register walk-in visitors — resident approval required</p></div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <button class="btn btn-primary" onclick="openModal('qrScanModal')"><i class="fas fa-qrcode"></i> Scan QR / OTP</button>
-        <button class="emergency-float" onclick="openEmergency()"><i class="fas fa-exclamation-triangle"></i> <span data-t="emergency">Emergency</span></button>
-      </div>
+      <button class="emergency-float" onclick="openEmergency()"><i class="fas fa-exclamation-triangle"></i> <span data-t="emergency">Emergency</span></button>
     </div>
  
     <div class="section-card" id="entryFormCard">
@@ -467,7 +467,7 @@
       <p style="font-size:0.79rem;color:#5A7098;margin-bottom:14px" data-t="verifyOtpSub">If a visitor shows an OTP from a resident, enter it here to verify and grant entry.</p>
       <div class="form-row">
         <div class="form-group"><label data-t="lblOtp">OTP Code</label><input id="verifyOtpInput" type="text" placeholder="6-digit OTP" maxlength="6"></div>
-        <div class="form-group" style="display:flex;align-items:flex-end;gap:8px">
+        <div class="form-group" style="display:flex;align-items:flex-end">
           <button class="btn btn-primary" id="verifyOtpBtn"><i class="fas fa-shield-alt"></i> <span data-t="verifyBtn">Verify OTP</span></button>
           <button class="btn btn-warning" onclick="openModal('qrScanModal')"><i class="fas fa-qrcode"></i> Scan QR</button>
         </div>
@@ -704,30 +704,35 @@
         </table>
       </div>
     </div>
-  <!-- ── TRUSTED VENDORS ── -->
+  </div>
+ 
+  <!-- ── TRUSTED VENDORS (all roles) ── -->
   <div class="section" id="vendors-section">
     <div class="page-header">
-      <div><h1><i class="fas fa-store" style="font-size:1.2rem;color:#4F9EFF;margin-right:8px"></i>Trusted Vendors</h1><p>Society-approved service providers with trust scores</p></div>
+      <div>
+        <h1><i class="fas fa-store" style="color:#4F9EFF;margin-right:8px;font-size:1.3rem"></i>Trusted Vendors</h1>
+        <p>Society-approved service providers with live trust scores</p>
+      </div>
       <button class="emergency-float" onclick="openEmergency()"><i class="fas fa-exclamation-triangle"></i> Emergency</button>
     </div>
  
-    <!-- Trust score legend -->
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px">
-      <div style="display:flex;align-items:center;gap:7px;background:rgba(45,189,118,0.1);border:1px solid rgba(45,189,118,0.25);padding:6px 14px;border-radius:20px;font-size:.74rem;color:#2DBD76"><i class="fas fa-circle" style="font-size:.45rem"></i> Excellent (90–100)</div>
-      <div style="display:flex;align-items:center;gap:7px;background:rgba(79,158,255,0.1);border:1px solid rgba(79,158,255,0.25);padding:6px 14px;border-radius:20px;font-size:.74rem;color:#4F9EFF"><i class="fas fa-circle" style="font-size:.45rem"></i> Good (70–89)</div>
-      <div style="display:flex;align-items:center;gap:7px;background:rgba(224,160,48,0.1);border:1px solid rgba(224,160,48,0.25);padding:6px 14px;border-radius:20px;font-size:.74rem;color:#E0A030"><i class="fas fa-circle" style="font-size:.45rem"></i> Fair (50–69)</div>
-      <div style="display:flex;align-items:center;gap:7px;background:rgba(220,60,60,0.1);border:1px solid rgba(220,60,60,0.25);padding:6px 14px;border-radius:20px;font-size:.74rem;color:#FF7070"><i class="fas fa-circle" style="font-size:.45rem"></i> Poor (&lt;50)</div>
+    <!-- Legend -->
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(45,189,118,.1);border:1px solid rgba(45,189,118,.25);padding:5px 13px;border-radius:20px;font-size:.72rem;color:#2DBD76"><i class="fas fa-circle" style="font-size:.4rem"></i>Excellent (90–100)</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(79,158,255,.1);border:1px solid rgba(79,158,255,.25);padding:5px 13px;border-radius:20px;font-size:.72rem;color:#4F9EFF"><i class="fas fa-circle" style="font-size:.4rem"></i>Good (70–89)</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(224,160,48,.1);border:1px solid rgba(224,160,48,.25);padding:5px 13px;border-radius:20px;font-size:.72rem;color:#E0A030"><i class="fas fa-circle" style="font-size:.4rem"></i>Fair (50–69)</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(220,60,60,.1);border:1px solid rgba(220,60,60,.25);padding:5px 13px;border-radius:20px;font-size:.72rem;color:#FF7070"><i class="fas fa-circle" style="font-size:.4rem"></i>Poor (&lt;50)</span>
     </div>
  
-    <!-- Search & filter -->
-    <div class="filter-bar" style="margin-bottom:18px">
+    <!-- Filters -->
+    <div class="filter-bar" style="margin-bottom:20px">
       <div class="search-wrap filter-group" style="flex:2">
         <i class="fas fa-search"></i>
-        <input type="text" id="vendorSearch" placeholder="Search vendor name, category, phone…">
+        <input type="text" id="vendorSearch" placeholder="Search name, category, phone…" oninput="renderVendors()">
       </div>
       <div class="filter-group">
         <label>Category</label>
-        <select id="vendorCatFilter">
+        <select id="vendorCatFilter" onchange="renderVendors()">
           <option value="">All Categories</option>
           <option>Plumber</option><option>Electrician</option><option>Carpenter</option>
           <option>Cleaning</option><option>Delivery</option><option>Pest Control</option>
@@ -736,7 +741,7 @@
       </div>
       <div class="filter-group">
         <label>Trust Score</label>
-        <select id="vendorScoreFilter">
+        <select id="vendorScoreFilter" onchange="renderVendors()">
           <option value="">All</option>
           <option value="excellent">Excellent (90+)</option>
           <option value="good">Good (70–89)</option>
@@ -746,8 +751,8 @@
       </div>
     </div>
  
-    <!-- Admin add vendor form -->
-    <div class="section-card" id="addVendorCard" style="display:none">
+    <!-- Admin: Add vendor form -->
+    <div class="section-card" id="addVendorCard" style="display:none;margin-bottom:22px">
       <h3><i class="fas fa-plus-circle" style="color:#4F9EFF"></i> Add New Vendor</h3>
       <div class="form-row">
         <div class="form-group"><label>Vendor Name</label><input id="vName" type="text" placeholder="Full name or business name"></div>
@@ -762,36 +767,37 @@
             <option>AC Repair</option><option>Grocery</option><option>Laundry</option><option>Other</option>
           </select>
         </div>
-        <div class="form-group"><label>ID / Badge No.</label><input id="vBadge" type="text" placeholder="e.g. VND-2025-001"></div>
+        <div class="form-group"><label>Badge / ID No.</label><input id="vBadge" type="text" placeholder="e.g. VND-2025-001"></div>
       </div>
       <button class="btn btn-primary" id="addVendorBtn"><i class="fas fa-plus"></i> Add Vendor</button>
     </div>
  
-    <!-- Vendor list -->
+    <!-- Vendor list rendered here -->
     <div id="vendorList"></div>
   </div>
  
+ 
 </main>
  
-<!-- Vendor Rate Modal -->
+<!-- ════════════ VENDOR RATE MODAL ════════════ -->
 <div class="modal-overlay" id="vendorRateModal">
   <div class="modal-box blue-border">
-    <div class="modal-title"><i class="fas fa-star" style="color:#FFD050"></i> Rate Vendor Activity</div>
-    <p class="modal-sub">Your rating affects this vendor's Trust Score in the society.</p>
-    <div id="vendorRateInfo" style="background:rgba(79,158,255,0.07);border-radius:14px;padding:14px;margin-bottom:16px;font-size:.83rem;line-height:1.8"></div>
+    <div class="modal-title"><i class="fas fa-star" style="color:#FFD050"></i> Rate Vendor</div>
+    <p class="modal-sub">Your rating directly updates this vendor's Trust Score.</p>
+    <div id="vendorRateInfo" style="background:rgba(79,158,255,0.08);border-radius:14px;padding:14px;margin-bottom:16px;font-size:.84rem;line-height:1.9"></div>
     <div class="form-group">
       <label>Your Rating</label>
-      <div id="starRating" style="display:flex;gap:10px;margin-bottom:14px;font-size:1.6rem;cursor:pointer">
-        <span data-star="1" style="color:#3A5080">★</span>
-        <span data-star="2" style="color:#3A5080">★</span>
-        <span data-star="3" style="color:#3A5080">★</span>
-        <span data-star="4" style="color:#3A5080">★</span>
-        <span data-star="5" style="color:#3A5080">★</span>
+      <div id="starRating" style="display:flex;gap:12px;font-size:1.8rem;cursor:pointer;margin-bottom:14px">
+        <span data-star="1" style="color:#3A5080;transition:color .15s">★</span>
+        <span data-star="2" style="color:#3A5080;transition:color .15s">★</span>
+        <span data-star="3" style="color:#3A5080;transition:color .15s">★</span>
+        <span data-star="4" style="color:#3A5080;transition:color .15s">★</span>
+        <span data-star="5" style="color:#3A5080;transition:color .15s">★</span>
       </div>
     </div>
     <div class="form-group">
-      <label>Comment (optional)</label>
-      <textarea id="vendorRateComment" rows="2" placeholder="e.g. Arrived on time, professional work…"></textarea>
+      <label>Comment <span style="color:#3A5080;font-weight:400;font-size:.68rem">(optional)</span></label>
+      <textarea id="vendorRateComment" rows="2" placeholder="e.g. Arrived on time, good work…"></textarea>
     </div>
     <div class="modal-actions">
       <button class="btn btn-primary" id="submitVendorRateBtn"><i class="fas fa-check"></i> Submit Rating</button>
@@ -800,40 +806,37 @@
   </div>
 </div>
  
-<!-- QR Scan Modal -->
+<!-- ════════════ QR SCAN MODAL ════════════ -->
 <div class="modal-overlay" id="qrScanModal">
   <div class="modal-box blue-border">
     <div class="modal-title"><i class="fas fa-qrcode" style="color:#4F9EFF"></i> QR Pre-Approval Scanner</div>
-    <p class="modal-sub">Point camera at visitor's QR code to instantly verify and grant entry.</p>
-    <div id="qrReaderContainer" style="width:100%;border-radius:18px;overflow:hidden;background:#000;min-height:220px;display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:14px">
-      <div id="qrScannerUI" style="width:100%;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
-        <i class="fas fa-qrcode" style="font-size:3rem;color:#4F9EFF;opacity:.5"></i>
-        <p style="font-size:.8rem;color:#5A7098">Camera will activate when you click Scan</p>
+    <p class="modal-sub">Scan visitor's QR code or enter OTP manually to verify and grant entry.</p>
+    <div style="width:100%;border-radius:16px;overflow:hidden;background:#050810;min-height:200px;display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:14px">
+      <div id="qrScannerUI" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px">
+        <i class="fas fa-qrcode" style="font-size:3rem;color:#4F9EFF;opacity:.4"></i>
+        <p style="font-size:.8rem;color:#5A7098;text-align:center">Camera activates when you tap Scan</p>
         <button class="btn btn-primary" id="startQrScanBtn"><i class="fas fa-camera"></i> Start Camera Scan</button>
       </div>
       <div id="qrVideoWrap" style="display:none;width:100%;position:relative">
-        <video id="qrVideo" style="width:100%;border-radius:12px" autoplay playsinline muted></video>
+        <video id="qrVideo" style="width:100%;border-radius:12px;display:block" autoplay playsinline muted></video>
         <canvas id="qrCanvas" style="display:none"></canvas>
-        <div style="position:absolute;inset:0;border:2px dashed rgba(79,158,255,0.5);border-radius:12px;pointer-events:none"></div>
-        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:150px;height:150px;border:3px solid #4F9EFF;border-radius:16px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,0.35)"></div>
+        <div style="position:absolute;inset:0;pointer-events:none;border-radius:12px;box-shadow:inset 0 0 0 2px rgba(79,158,255,.4)"></div>
+        <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:140px;height:140px;border:3px solid #4F9EFF;border-radius:14px;pointer-events:none;animation:blink 1.5s infinite"></div>
       </div>
     </div>
- 
-    <!-- Manual OTP fallback -->
-    <div style="margin-top:6px">
-      <p style="font-size:.73rem;color:#4A6090;text-align:center;margin-bottom:10px">— or enter OTP manually —</p>
-      <div style="display:flex;gap:10px">
-        <input type="text" id="qrManualOtp" placeholder="6-digit OTP" maxlength="6" style="flex:1;background:rgba(16,24,44,0.9);border:1px solid rgba(79,158,255,0.16);border-radius:14px;padding:11px 14px;color:#EDF2FB;font-family:'Poppins',sans-serif;font-size:.86rem;outline:none">
-        <button class="btn btn-primary" id="qrManualVerifyBtn"><i class="fas fa-shield-alt"></i> Verify</button>
-      </div>
+    <p style="font-size:.72rem;color:#4A6090;text-align:center;margin-bottom:10px">— or enter OTP manually —</p>
+    <div style="display:flex;gap:10px">
+      <input type="text" id="qrManualOtp" placeholder="6-digit OTP" maxlength="6" style="flex:1;background:rgba(16,24,44,.9);border:1px solid rgba(79,158,255,.18);border-radius:14px;padding:11px 14px;color:#EDF2FB;font-family:'Poppins',sans-serif;font-size:.86rem;outline:none">
+      <button class="btn btn-primary" id="qrManualVerifyBtn"><i class="fas fa-shield-alt"></i> Verify</button>
     </div>
- 
     <div id="qrResultBox" style="margin-top:12px"></div>
-    <div class="modal-actions" style="margin-top:8px">
+    <div class="modal-actions" style="margin-top:10px">
       <button class="btn" style="background:rgba(255,255,255,0.05);color:#8090B0;border:1px solid rgba(255,255,255,0.1);width:100%" onclick="closeQrModal()">Close</button>
     </div>
   </div>
 </div>
+ 
+<!-- ════════════ MODALS ════════════ -->
  
 <!-- Emergency -->
 <div class="modal-overlay" id="emergencyModal">
@@ -1124,13 +1127,13 @@ let DB = {
   // Walk-in pending approval queue (guard sends, resident sees/approves)
   walkinQueue: [],
   vendors: [
-    { id:"vnd1", name:"Ramesh Plumbing Works",  phone:"9876501111", category:"Plumber",     badge:"VND-001", verified:true,  visits:24, ratings:[5,4,5,5,4,5,3,5], lastSeen:"2025-06-10", notes:"Trusted for 3 years" },
-    { id:"vnd2", name:"Suresh Electric Co.",     phone:"9876502222", category:"Electrician", badge:"VND-002", verified:true,  visits:18, ratings:[4,5,4,4,5],         lastSeen:"2025-06-08", notes:"Society-contracted" },
-    { id:"vnd3", name:"Anita Cleaning Services", phone:"9876503333", category:"Cleaning",   badge:"VND-003", verified:true,  visits:42, ratings:[5,5,5,4,5,5,5],     lastSeen:"2025-06-12", notes:"Daily domestic help" },
-    { id:"vnd4", name:"Fast Courier Delivery",   phone:"9876504444", category:"Delivery",   badge:"VND-004", verified:false, visits:9,  ratings:[3,2,4,2,3],          lastSeen:"2025-05-28", notes:"Some delays reported" },
-    { id:"vnd5", name:"Cool Breeze AC Services", phone:"9876505555", category:"AC Repair",  badge:"VND-005", verified:true,  visits:7,  ratings:[5,5,4,5],             lastSeen:"2025-06-01", notes:"Seasonal contract" },
-    { id:"vnd6", name:"Green Pest Solutions",    phone:"9876506666", category:"Pest Control",badge:"VND-006", verified:true,  visits:5,  ratings:[4,4,5,4],             lastSeen:"2025-04-20", notes:"Quarterly treatment" },
-    { id:"vnd7", name:"Kiran Carpentry",         phone:"9876507777", category:"Carpenter",  badge:"VND-007", verified:false, visits:3,  ratings:[2,3,2],               lastSeen:"2025-03-15", notes:"Recently added" },
+    { id:"vnd1", name:"Ramesh Plumbing Works",  phone:"9876501111", category:"Plumber",      badge:"VND-001", verified:true,  visits:24, ratings:[5,4,5,5,4,5,3,5], lastSeen:"2025-06-10", notes:"Trusted for 3 years" },
+    { id:"vnd2", name:"Suresh Electric Co.",     phone:"9876502222", category:"Electrician",  badge:"VND-002", verified:true,  visits:18, ratings:[4,5,4,4,5],         lastSeen:"2025-06-08", notes:"Society-contracted" },
+    { id:"vnd3", name:"Anita Cleaning Services", phone:"9876503333", category:"Cleaning",    badge:"VND-003", verified:true,  visits:42, ratings:[5,5,5,4,5,5,5],     lastSeen:"2025-06-12", notes:"Daily domestic help" },
+    { id:"vnd4", name:"Fast Courier Delivery",   phone:"9876504444", category:"Delivery",    badge:"VND-004", verified:false, visits:9,  ratings:[3,2,4,2,3],          lastSeen:"2025-05-28", notes:"Some delays reported" },
+    { id:"vnd5", name:"Cool Breeze AC Services", phone:"9876505555", category:"AC Repair",   badge:"VND-005", verified:true,  visits:7,  ratings:[5,5,4,5],             lastSeen:"2025-06-01", notes:"Seasonal contract" },
+    { id:"vnd6", name:"Green Pest Solutions",    phone:"9876506666", category:"Pest Control", badge:"VND-006", verified:true,  visits:5,  ratings:[4,4,5,4],             lastSeen:"2025-04-20", notes:"Quarterly treatment" },
+    { id:"vnd7", name:"Kiran Carpentry",         phone:"9876507777", category:"Carpenter",   badge:"VND-007", verified:false, visits:3,  ratings:[2,3,2],               lastSeen:"2025-03-15", notes:"Recently added" },
   ],
 };
 let nextId = 4;
@@ -1823,186 +1826,173 @@ document.getElementById("sendEmergencyBtn").addEventListener("click", async () =
   showToast("🚨 Emergency alert sent to all security personnel","warn");
 });
  
+ 
 /* ══════════════════════════════════════════════════════
    TRUSTED VENDORS
 ══════════════════════════════════════════════════════ */
- 
-const VENDOR_ICONS = {
-  Plumber:"fa-wrench", Electrician:"fa-bolt", Carpenter:"fa-hammer",
-  Cleaning:"fa-broom", Delivery:"fa-truck", "Pest Control":"fa-bug",
-  "AC Repair":"fa-snowflake", Grocery:"fa-shopping-basket", Laundry:"fa-tshirt", Other:"fa-store"
+const VCAT_ICON = {
+  "Plumber":"fa-wrench","Electrician":"fa-bolt","Carpenter":"fa-hammer",
+  "Cleaning":"fa-broom","Delivery":"fa-truck","Pest Control":"fa-bug",
+  "AC Repair":"fa-snowflake","Grocery":"fa-shopping-basket","Laundry":"fa-tshirt","Other":"fa-store"
 };
-const VENDOR_AVATAR_CLASS = {
-  Plumber:"va-plumber", Electrician:"va-electrician", Carpenter:"va-carpenter",
-  Cleaning:"va-cleaning", Delivery:"va-delivery", "Pest Control":"va-pest",
-  "AC Repair":"va-ac", Grocery:"va-grocery", Laundry:"va-laundry", Other:"va-other"
+const VCAT_CLS = {
+  "Plumber":"va-plumber","Electrician":"va-electrician","Carpenter":"va-carpenter",
+  "Cleaning":"va-cleaning","Delivery":"va-delivery","Pest Control":"va-pest",
+  "AC Repair":"va-ac","Grocery":"va-grocery","Laundry":"va-laundry","Other":"va-other"
 };
  
-function calcTrustScore(vendor) {
-  if (!vendor.ratings.length) return 50;
-  const avg = vendor.ratings.reduce((a,b)=>a+b,0) / vendor.ratings.length;
-  // Base: avg rating (0-5) → 0-80, bonus: visits count (max +15), verified (+5)
-  const base     = (avg / 5) * 80;
-  const visitBon = Math.min(vendor.visits / 5, 3) * 5;
-  const verBon   = vendor.verified ? 5 : 0;
-  return Math.min(100, Math.round(base + visitBon + verBon));
+function calcTrust(v) {
+  if (!v.ratings.length) return 40;
+  const avg  = v.ratings.reduce((a,b)=>a+b,0) / v.ratings.length;
+  const base = (avg/5)*78;
+  const vBonus = Math.min(v.visits/4, 4)*4;
+  const verBonus = v.verified ? 6 : 0;
+  return Math.min(100, Math.round(base + vBonus + verBonus));
 }
- 
-function trustClass(score) {
-  if (score >= 90) return "trust-excellent";
-  if (score >= 70) return "trust-good";
-  if (score >= 50) return "trust-fair";
-  return "trust-poor";
-}
-function trustBarColor(score) {
-  if (score >= 90) return "#2DBD76";
-  if (score >= 70) return "#4F9EFF";
-  if (score >= 50) return "#E0A030";
-  return "#FF7070";
-}
-function trustLabel(score) {
-  if (score >= 90) return "Excellent";
-  if (score >= 70) return "Good";
-  if (score >= 50) return "Fair";
-  return "Poor";
-}
+function trustCls(s)  { return s>=90?"tc-excellent":s>=70?"tc-good":s>=50?"tc-fair":"tc-poor"; }
+function trustLbl(s)  { return s>=90?"Excellent":s>=70?"Good":s>=50?"Fair":"Poor"; }
+function trustColor(s){ return s>=90?"#2DBD76":s>=70?"#4F9EFF":s>=50?"#E0A030":"#FF7070"; }
  
 function renderVendors() {
-  const search    = (document.getElementById("vendorSearch")?.value || "").toLowerCase();
-  const catFilter = document.getElementById("vendorCatFilter")?.value || "";
-  const scoreFilter = document.getElementById("vendorScoreFilter")?.value || "";
+  const search  = (document.getElementById("vendorSearch")||{value:""}).value.toLowerCase();
+  const catF    = (document.getElementById("vendorCatFilter")||{value:""}).value;
+  const scoreF  = (document.getElementById("vendorScoreFilter")||{value:""}).value;
  
-  let list = DB.vendors.map(v => ({ ...v, score: calcTrustScore(v) }));
- 
-  if (search)     list = list.filter(v => v.name.toLowerCase().includes(search) || v.category.toLowerCase().includes(search) || v.phone.includes(search));
-  if (catFilter)  list = list.filter(v => v.category === catFilter);
-  if (scoreFilter) {
-    list = list.filter(v => {
-      if (scoreFilter === "excellent") return v.score >= 90;
-      if (scoreFilter === "good")      return v.score >= 70 && v.score < 90;
-      if (scoreFilter === "fair")      return v.score >= 50 && v.score < 70;
-      if (scoreFilter === "poor")      return v.score < 50;
-      return true;
-    });
-  }
+  let list = DB.vendors.map(v => ({...v, score: calcTrust(v)}));
+  if (search)  list = list.filter(v => v.name.toLowerCase().includes(search) || v.category.toLowerCase().includes(search) || v.phone.includes(search));
+  if (catF)    list = list.filter(v => v.category === catF);
+  if (scoreF)  list = list.filter(v => {
+    if (scoreF==="excellent") return v.score >= 90;
+    if (scoreF==="good")      return v.score >= 70 && v.score < 90;
+    if (scoreF==="fair")      return v.score >= 50 && v.score < 70;
+    if (scoreF==="poor")      return v.score < 50;
+    return true;
+  });
   list.sort((a,b) => b.score - a.score);
  
   const c = document.getElementById("vendorList");
+  if (!c) return;
   if (!list.length) {
-    c.innerHTML = `<div class="section-card" style="text-align:center;padding:30px;color:#3A5080"><i class="fas fa-store" style="font-size:2rem;margin-bottom:10px;display:block;opacity:.4"></i>No vendors match your filters.</div>`;
+    c.innerHTML = '<div class="section-card" style="text-align:center;padding:36px;color:#3A5080"><i class="fas fa-store" style="font-size:2.2rem;opacity:.3;display:block;margin-bottom:12px"></i>No vendors match your filters.</div>';
     return;
   }
- 
-  c.innerHTML = list.map(v => {
-    const icon  = VENDOR_ICONS[v.category] || "fa-store";
-    const avCls = VENDOR_AVATAR_CLASS[v.category] || "va-other";
-    const avgR  = v.ratings.length ? (v.ratings.reduce((a,b)=>a+b,0)/v.ratings.length).toFixed(1) : "—";
-    const stars = v.ratings.length ? "★".repeat(Math.round(parseFloat(avgR))) + "☆".repeat(5-Math.round(parseFloat(avgR))) : "No ratings";
-    return `
-    <div class="vendor-card">
-      <div class="vendor-avatar ${avCls}"><i class="fas ${icon}"></i></div>
-      <div class="vendor-info">
-        <div class="vendor-name">${esc(v.name)}${v.verified ? ' <span style="font-size:.65rem;color:#2DBD76;margin-left:6px"><i class="fas fa-shield-alt"></i> Verified</span>' : ''}</div>
-        <div class="vendor-meta">
-          📞 ${esc(v.phone)} &nbsp;·&nbsp; 🏷 ${esc(v.badge)} &nbsp;·&nbsp; 🗓 Last visit: ${v.lastSeen}<br>
-          ⭐ ${stars} (${avgR}/5 · ${v.ratings.length} reviews) &nbsp;·&nbsp; 🔁 ${v.visits} total visits
-          ${v.notes ? `<br>📝 ${esc(v.notes)}` : ''}
-        </div>
-        <div class="trust-bar-wrap">
-          <div class="trust-bar-bg"><div class="trust-bar-fill" style="width:${v.score}%;background:${trustBarColor(v.score)}"></div></div>
-          <span class="trust-score-num ${trustClass(v.score)}">Trust: ${v.score}/100 — ${trustLabel(v.score)}</span>
-        </div>
-        <div class="vendor-tags">
-          <span class="vendor-tag vt-category"><i class="fas ${icon}" style="margin-right:4px"></i>${v.category}</span>
-          ${v.verified ? '<span class="vendor-tag vt-verified"><i class="fas fa-check-circle" style="margin-right:4px"></i>Society Approved</span>' : ''}
-          <span class="vendor-tag vt-visits"><i class="fas fa-history" style="margin-right:4px"></i>${v.visits} visits</span>
-        </div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;flex-shrink:0">
-        <button class="btn btn-warning btn-sm" onclick="openVendorRate('${v.id}')"><i class="fas fa-star"></i> Rate</button>
-        ${role === "admin" ? `<button class="btn btn-danger btn-sm" onclick="removeVendor('${v.id}')"><i class="fas fa-trash"></i></button>` : ''}
-      </div>
-    </div>`;
+  c.innerHTML = list.map(function(v) {
+    const icon  = VCAT_ICON[v.category]  || "fa-store";
+    const avCls = VCAT_CLS[v.category]   || "va-other";
+    const avgR  = v.ratings.length ? (v.ratings.reduce(function(a,b){return a+b;},0)/v.ratings.length).toFixed(1) : "0.0";
+    const filled = Math.round(parseFloat(avgR));
+    const stars = "★".repeat(filled) + "☆".repeat(5-filled);
+    const sc = v.score;
+    return '<div class="vendor-card">'
+      +'<div class="vendor-avatar '+avCls+'"><i class="fas '+icon+'"></i></div>'
+      +'<div class="vendor-info">'
+        +'<div class="vendor-name">'+v.name
+          +(v.verified ? ' <span style="font-size:.63rem;color:#2DBD76;margin-left:8px"><i class="fas fa-shield-alt"></i> Verified</span>' : '')
+        +'</div>'
+        +'<div class="vendor-meta">'
+          +'📞 '+v.phone+' &nbsp;·&nbsp; 🏷 '+v.badge+' &nbsp;·&nbsp; 🗓 Last: '+v.lastSeen+'<br>'
+          +'<span class="star-display">'+stars+'</span> '+avgR+'/5 &nbsp;·&nbsp; '+v.ratings.length+' reviews &nbsp;·&nbsp; 🔁 '+v.visits+' visits'
+          +(v.notes ? '<br>📝 '+v.notes : '')
+        +'</div>'
+        +'<div class="trust-row">'
+          +'<div class="trust-bar-bg"><div class="trust-bar-fill" style="width:'+sc+'%;background:'+trustColor(sc)+'"></div></div>'
+          +'<span class="trust-num '+trustCls(sc)+'">'+sc+'/100 — '+trustLbl(sc)+'</span>'
+        +'</div>'
+        +'<div class="vendor-tags">'
+          +'<span class="vtag vtag-cat"><i class="fas '+icon+'" style="margin-right:3px"></i>'+v.category+'</span>'
+          +(v.verified
+            ? '<span class="vtag vtag-verified"><i class="fas fa-check-circle" style="margin-right:3px"></i>Approved</span>'
+            : '<span class="vtag vtag-unverified"><i class="fas fa-clock" style="margin-right:3px"></i>Unverified</span>')
+          +'<span class="vtag vtag-visits"><i class="fas fa-history" style="margin-right:3px"></i>'+v.visits+' visits</span>'
+        +'</div>'
+      +'</div>'
+      +'<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;flex-shrink:0">'
+        +'<button class="btn btn-warning btn-sm" onclick="openVendorRate(\''+v.id+'\')"><i class="fas fa-star"></i> Rate</button>'
+        +(role==="admin" ? '<button class="btn btn-danger btn-sm" onclick="removeVendor(\''+v.id+'\')"><i class="fas fa-trash"></i></button>' : '')
+      +'</div>'
+    +'</div>';
   }).join("");
 }
  
-// Show add-vendor form for admin
+/* Show Add Vendor form for admin */
 if (role === "admin") {
-  const avc = document.getElementById("addVendorCard");
+  var avc = document.getElementById("addVendorCard");
   if (avc) avc.style.display = "block";
 }
  
-document.getElementById("addVendorBtn")?.addEventListener("click", () => {
-  const name     = document.getElementById("vName").value.trim();
-  const phone    = document.getElementById("vPhone").value.trim();
-  const category = document.getElementById("vCategory").value;
-  const badge    = document.getElementById("vBadge").value.trim();
+document.getElementById("addVendorBtn") && document.getElementById("addVendorBtn").addEventListener("click", function() {
+  var name     = document.getElementById("vName").value.trim();
+  var phone    = document.getElementById("vPhone").value.trim();
+  var category = document.getElementById("vCategory").value;
+  var badge    = document.getElementById("vBadge").value.trim();
   if (!name||!phone||!category) { showToast("Please fill Name, Phone, and Category","error"); return; }
-  if (!/^\d{10}$/.test(phone))   { showToast("Phone must be 10 digits","error"); return; }
-  const id = `vnd${Date.now()}`;
-  DB.vendors.push({ id, name, phone, category, badge:badge||`VND-${String(DB.vendors.length+1).padStart(3,'0')}`, verified:false, visits:0, ratings:[], lastSeen:"—", notes:"" });
-  ["vName","vPhone","vBadge"].forEach(x=>document.getElementById(x).value="");
+  if (!/^\d{10}$/.test(phone))  { showToast("Phone must be 10 digits","error"); return; }
+  var nid = "vnd"+Date.now();
+  DB.vendors.push({ id:nid, name:name, phone:phone, category:category,
+    badge:badge||("VND-"+String(DB.vendors.length+1).padStart(3,"0")),
+    verified:false, visits:0, ratings:[], lastSeen:"—", notes:"" });
+  document.getElementById("vName").value="";
+  document.getElementById("vPhone").value="";
+  document.getElementById("vBadge").value="";
   document.getElementById("vCategory").value="";
-  showToast(`Vendor ${name} added successfully`);
+  showToast("Vendor "+name+" added");
   renderVendors();
 });
  
 function removeVendor(id) {
-  if (!confirm("Remove this vendor from the trusted list?")) return;
-  DB.vendors = DB.vendors.filter(v=>v.id!==id);
-  renderVendors();
+  if (!confirm("Remove vendor from trusted list?")) return;
+  DB.vendors = DB.vendors.filter(function(v){return v.id!==id;});
   showToast("Vendor removed","warn");
+  renderVendors();
 }
  
-// Rate vendor
-let pendingRateVendorId = null;
-let selectedStars = 0;
+var _rateVendorId = null;
+var _rateStars    = 0;
  
 function openVendorRate(id) {
-  pendingRateVendorId = id;
-  selectedStars = 0;
-  const v = DB.vendors.find(x=>x.id===id);
+  _rateVendorId = id;
+  _rateStars    = 0;
+  var v = DB.vendors.find(function(x){return x.id===id;});
   if (!v) return;
   document.getElementById("vendorRateInfo").innerHTML =
-    `<b>${esc(v.name)}</b> · ${esc(v.category)}<br>Current Trust Score: <strong class="${trustClass(calcTrustScore(v))}">${calcTrustScore(v)}/100</strong>`;
-  document.querySelectorAll("#starRating span").forEach(s=>s.style.color="#3A5080");
+    "<b>"+v.name+"</b> — "+v.category+"<br>"
+    +"Current Trust Score: <strong class='"+trustCls(calcTrust(v))+"'>"+calcTrust(v)+"/100</strong>";
+  document.querySelectorAll("#starRating span").forEach(function(s){s.style.color="#3A5080";});
   document.getElementById("vendorRateComment").value = "";
   openModal("vendorRateModal");
 }
  
-document.querySelectorAll("#starRating span").forEach(star => {
-  star.addEventListener("click", () => {
-    selectedStars = parseInt(star.dataset.star);
-    document.querySelectorAll("#starRating span").forEach(s => {
-      s.style.color = parseInt(s.dataset.star) <= selectedStars ? "#FFD050" : "#3A5080";
-    });
+document.querySelectorAll("#starRating span").forEach(function(star) {
+  star.addEventListener("mouseover", function() {
+    var n = parseInt(star.dataset.star);
+    document.querySelectorAll("#starRating span").forEach(function(s){ s.style.color=parseInt(s.dataset.star)<=n?"#FFD050":"#3A5080"; });
+  });
+  star.addEventListener("mouseout", function() {
+    document.querySelectorAll("#starRating span").forEach(function(s){ s.style.color=parseInt(s.dataset.star)<=_rateStars?"#FFD050":"#3A5080"; });
+  });
+  star.addEventListener("click", function() {
+    _rateStars = parseInt(star.dataset.star);
+    document.querySelectorAll("#starRating span").forEach(function(s){ s.style.color=parseInt(s.dataset.star)<=_rateStars?"#FFD050":"#3A5080"; });
   });
 });
  
-document.getElementById("submitVendorRateBtn")?.addEventListener("click", () => {
-  if (!selectedStars) { showToast("Please select a star rating","error"); return; }
-  const v = DB.vendors.find(x=>x.id===pendingRateVendorId);
+document.getElementById("submitVendorRateBtn") && document.getElementById("submitVendorRateBtn").addEventListener("click", function() {
+  if (!_rateStars) { showToast("Please select a rating","error"); return; }
+  var v = DB.vendors.find(function(x){return x.id===_rateVendorId;});
   if (!v) return;
-  v.ratings.push(selectedStars);
+  v.ratings.push(_rateStars);
   v.visits++;
   v.lastSeen = new Date().toISOString().slice(0,10);
   closeModal("vendorRateModal");
-  showToast(`Rating submitted — Trust score updated to ${calcTrustScore(v)}`);
+  showToast("Rating submitted — Trust score: "+calcTrust(v)+"/100");
   renderVendors();
 });
  
-// Vendor search/filter listeners
-["vendorSearch","vendorCatFilter","vendorScoreFilter"].forEach(id => {
-  document.getElementById(id)?.addEventListener("input",  renderVendors);
-  document.getElementById(id)?.addEventListener("change", renderVendors);
-});
- 
 /* ══════════════════════════════════════════════════════
-   QR CODE SCANNER (for pre-approval entry)
+   QR SCANNER
 ══════════════════════════════════════════════════════ */
- 
-let qrStream = null;
-let qrScanInterval = null;
+var _qrStream = null;
+var _qrTimer  = null;
  
 function closeQrModal() {
   stopQrScan();
@@ -2012,101 +2002,91 @@ function closeQrModal() {
 }
  
 function stopQrScan() {
-  if (qrStream) { qrStream.getTracks().forEach(t=>t.stop()); qrStream = null; }
-  clearInterval(qrScanInterval);
-  document.getElementById("qrVideoWrap").style.display = "none";
-  document.getElementById("qrScannerUI").style.display = "flex";
+  if (_qrStream) { _qrStream.getTracks().forEach(function(t){t.stop();}); _qrStream = null; }
+  clearInterval(_qrTimer);
+  document.getElementById("qrVideoWrap").style.display  = "none";
+  document.getElementById("qrScannerUI").style.display  = "flex";
 }
  
-document.getElementById("startQrScanBtn")?.addEventListener("click", async () => {
+document.getElementById("startQrScanBtn") && document.getElementById("startQrScanBtn").addEventListener("click", async function() {
   try {
-    qrStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" } });
-    const video = document.getElementById("qrVideo");
-    video.srcObject = qrStream;
+    _qrStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+    var video = document.getElementById("qrVideo");
+    video.srcObject = _qrStream;
     await video.play();
     document.getElementById("qrScannerUI").style.display = "none";
     document.getElementById("qrVideoWrap").style.display = "block";
- 
-    const canvas  = document.getElementById("qrCanvas");
-    const ctx     = canvas.getContext("2d");
- 
-    qrScanInterval = setInterval(() => {
+    var canvas = document.getElementById("qrCanvas");
+    var ctx    = canvas.getContext("2d");
+    _qrTimer = setInterval(function() {
       if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
       canvas.width  = video.videoWidth;
       canvas.height = video.videoHeight;
       ctx.drawImage(video, 0, 0);
-      // Try BarcodeDetector API if available
       if ("BarcodeDetector" in window) {
-        const bd = new BarcodeDetector({ formats:["qr_code"] });
-        bd.detect(canvas).then(codes => {
-          if (codes.length > 0) {
-            const raw = codes[0].rawValue;
-            stopQrScan();
-            processQrValue(raw);
-          }
-        }).catch(()=>{});
+        var bd = new BarcodeDetector({formats:["qr_code"]});
+        bd.detect(canvas).then(function(codes) {
+          if (codes.length > 0) { stopQrScan(); processQrOtp(codes[0].rawValue); }
+        }).catch(function(){});
       } else {
-        // Fallback: show manual input message
-        clearInterval(qrScanInterval);
+        clearInterval(_qrTimer);
         stopQrScan();
         document.getElementById("qrResultBox").innerHTML =
-          `<div class="alert-item alert-medium"><i class="fas fa-info-circle" style="color:#FFD050"></i><div><div class="alert-title">QR scanning not supported in this browser</div><div class="alert-sub">Please use the manual OTP field below.</div></div></div>`;
+          '<div class="alert-item alert-medium" style="margin-top:8px"><i class="fas fa-info-circle" style="color:#FFD050"></i><div><div class="alert-title">QR scanning not supported</div><div class="alert-sub">Use the manual OTP field below.</div></div></div>';
       }
     }, 400);
-  } catch (err) {
+  } catch(e) {
     document.getElementById("qrResultBox").innerHTML =
-      `<div class="alert-item alert-critical"><i class="fas fa-ban" style="color:#FF5050"></i><div><div class="alert-title">Camera access denied</div><div class="alert-sub">Please allow camera permissions or use the manual OTP field below.</div></div></div>`;
+      '<div class="alert-item alert-critical" style="margin-top:8px"><i class="fas fa-ban" style="color:#FF5050"></i><div><div class="alert-title">Camera access denied</div><div class="alert-sub">Please use the manual OTP field below.</div></div></div>';
   }
 });
  
-function processQrValue(raw) {
-  // QR value can be just the OTP (6 digits) or a JSON like {"otp":"123456"}
-  let otp = raw.trim();
-  try { const parsed = JSON.parse(raw); if (parsed.otp) otp = parsed.otp; } catch {}
- 
-  const preMatch = DB.preReg.find(p => p.otp === otp && p.status === "pending");
-  const box = document.getElementById("qrResultBox");
-  if (preMatch) {
-    box.innerHTML = `
-      <div class="alert-item alert-ok" style="margin-bottom:8px">
-        <i class="fas fa-check-circle" style="color:#2DBD76;font-size:1.1rem"></i>
-        <div>
-          <div class="alert-title">✅ Valid QR — Pre-Registered Visitor</div>
-          <div class="alert-sub"><b>${esc(preMatch.name)}</b> · Flat ${esc(preMatch.flat)} · ${esc(preMatch.purpose)}<br>Expected: ${preMatch.date} ${preMatch.time}</div>
-        </div>
-      </div>
-      <button class="btn btn-success" style="width:100%" onclick="grantQrEntry('${preMatch.id}')"><i class="fas fa-door-open"></i> Grant Entry</button>`;
+function processQrOtp(raw) {
+  var otp = raw.trim();
+  try { var p = JSON.parse(raw); if (p.otp) otp = p.otp; } catch(e) {}
+  var pre = DB.preReg.find(function(p){return p.otp===otp && p.status==="pending";});
+  var box = document.getElementById("qrResultBox");
+  if (pre) {
+    box.innerHTML =
+      '<div class="alert-item alert-ok" style="margin-bottom:10px">'
+      +'<i class="fas fa-check-circle" style="color:#2DBD76;font-size:1.1rem"></i>'
+      +'<div><div class="alert-title">✅ Valid — Pre-Registered Visitor</div>'
+      +'<div class="alert-sub"><b>'+pre.name+'</b> · Flat '+pre.flat+' · '+pre.purpose+'<br>Expected: '+pre.date+' '+pre.time+'</div>'
+      +'</div></div>'
+      +'<button class="btn btn-success" style="width:100%" onclick="grantQrEntry(\''+pre.id+'\')">'
+      +'<i class="fas fa-door-open"></i> Grant Entry Now</button>';
   } else {
-    box.innerHTML = `
-      <div class="alert-item alert-critical">
-        <i class="fas fa-ban" style="color:#FF5050"></i>
-        <div><div class="alert-title">Invalid QR / OTP</div><div class="alert-sub">No matching pre-registration found. Entry denied.</div></div>
-      </div>`;
+    box.innerHTML =
+      '<div class="alert-item alert-critical" style="margin-top:8px">'
+      +'<i class="fas fa-ban" style="color:#FF5050"></i>'
+      +'<div><div class="alert-title">Invalid OTP / QR</div>'
+      +'<div class="alert-sub">No matching pre-registration found. Entry denied.</div>'
+      +'</div></div>';
   }
 }
  
-function grantQrEntry(preRegId) {
-  const preMatch = DB.preReg.find(p=>p.id===preRegId);
-  if (!preMatch) return;
-  preMatch.status = "used";
-  const vis = { id:`v${nextId++}`, name:preMatch.name, phone:preMatch.phone, flat:preMatch.flat,
-    purpose:preMatch.purpose, entry_time:new Date().toISOString(), left_flat_time:null, exit_time:null, status:"active", approved:true };
-  DB.visitors.push(vis);
+function grantQrEntry(preId) {
+  var pre = DB.preReg.find(function(p){return p.id===preId;});
+  if (!pre) return;
+  pre.status = "used";
+  DB.visitors.push({ id:"v"+nextId++, name:pre.name, phone:pre.phone, flat:pre.flat,
+    purpose:pre.purpose, entry_time:new Date().toISOString(),
+    left_flat_time:null, exit_time:null, status:"active", approved:true });
   closeQrModal();
-  showToast(`✅ QR Entry granted for ${preMatch.name} — Flat ${preMatch.flat}`);
+  showToast("✅ QR Entry granted for "+pre.name+" — Flat "+pre.flat);
   loadStats(); loadVisitors();
 }
  
-// Manual OTP via QR modal
-document.getElementById("qrManualVerifyBtn")?.addEventListener("click", () => {
-  const otp = document.getElementById("qrManualOtp").value.trim();
+document.getElementById("qrManualVerifyBtn") && document.getElementById("qrManualVerifyBtn").addEventListener("click", function() {
+  var otp = document.getElementById("qrManualOtp").value.trim();
   if (otp.length !== 6) {
-    document.getElementById("qrResultBox").innerHTML =
-      `<p style="color:#FF7070;font-size:.8rem;margin-top:6px"><i class="fas fa-times-circle"></i> Enter a valid 6-digit OTP</p>`;
+    document.getElementById("qrResultBox").innerHTML = '<p style="color:#FF7070;font-size:.8rem;margin-top:8px"><i class="fas fa-times-circle"></i> Enter a valid 6-digit OTP</p>';
     return;
   }
-  processQrValue(otp);
+  processQrOtp(otp);
 });
+ 
+/* Add QR scan button to verify OTP card page header (done in HTML) */
  
 /* ── Navigation ── */
 document.querySelectorAll(".nav-item").forEach(item => {
