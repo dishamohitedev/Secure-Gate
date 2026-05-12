@@ -1,85 +1,199 @@
 """
 Secure Gate — Flask Backend
 Run:  python app.py
-Docs: http://localhost:5000/api/seed  (POST once to seed Firebase)
+Data is stored in secure_gate.db (SQLite) — persists across restarts.
+Firebase is still supported if serviceAccountKey.json is present.
 """
- 
-from flask import Flask, request, jsonify, session
+
+from flask import Flask, request, jsonify, session, send_from_directory
 from flask_cors import CORS
-import os, re, secrets
+import os, re, secrets, sqlite3
 from datetime import datetime, timedelta
- 
-app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", secrets.token_hex(32))
- 
-# Allow both Live-Server ports and localhost:3000
-CORS(app, supports_credentials=True, origins=[
-    "http://localhost:5500", "http://127.0.0.1:5500",
-    "http://localhost:5501", "http://127.0.0.1:5501",
-    "http://localhost:3000", "http://127.0.0.1:3000",
-])
- 
+
+# Serve frontend from same folder as app.py
+FRONTEND_DIR = os.path.dirname(os.path.abspath(__file__))
+
+app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
+app.secret_key = os.environ.get("SECRET_KEY", "securegate-dev-secret-change-in-prod")
+
+# Simple session cookie — same origin (port 5000) so no SameSite tricks needed
+app.config.update(
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=False,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_NAME="sg_session",
+)
+
+CORS(app, supports_credentials=True, origins=["http://127.0.0.1:5000", "http://localhost:5000"])
+
+# ── Serve frontend HTML/CSS/JS files ──────────────────────
+@app.route("/")
+def serve_index():
+    return send_from_directory(FRONTEND_DIR, "index.html")
+
+@app.route("/<path:filename>")
+def serve_static(filename):
+    return send_from_directory(FRONTEND_DIR, filename)
+
 # ─────────────────────────────────────────────────────────
-# Firebase initialisation
+# Firebase initialisation (optional)
 # ─────────────────────────────────────────────────────────
 SA_PATH = "serviceAccountKey.json"
- 
+
 if os.path.exists(SA_PATH):
-    import firebase_admin
-    from firebase_admin import credentials, firestore
-    cred = credentials.Certificate(SA_PATH)
-    firebase_admin.initialize_app(cred)
-    db = firestore.client()
-    FIREBASE = True
-    print("✅  Firebase connected")
+    try:
+        import firebase_admin
+        from firebase_admin import credentials, firestore
+        cred = credentials.Certificate(SA_PATH)
+        firebase_admin.initialize_app(cred)
+        db = firestore.client()
+        FIREBASE = True
+        print("✅  Firebase connected")
+    except Exception as e:
+        FIREBASE = False
+        print(f"⚠️   Firebase init failed ({e}) — falling back to SQLite")
 else:
     FIREBASE = False
-    print("⚠️   serviceAccountKey.json not found — running in MOCK mode")
-    print("     All data lives in memory and resets on restart.")
- 
-    # ── In-memory mock database ──────────────────────────
-    _now = datetime.now
-    MOCK = {
-        "users": {
-            "guard001":       dict(username="guard001",       password="Guard@123",  role="guard",    name="Ravi Kumar",    society="Green Valley"),
-            "guard002":       dict(username="guard002",       password="Guard@456",  role="guard",    name="Suresh Patil",  society="Green Valley"),
-            "resident_a101":  dict(username="resident_a101",  password="Res@123",    role="resident", name="Priya Sharma",  flat="A-101", society="Green Valley"),
-            "resident_b202":  dict(username="resident_b202",  password="Res@456",    role="resident", name="Amit Patel",    flat="B-202", society="Green Valley"),
-            "admin":          dict(username="admin",           password="Admin@123",  role="admin",    name="Society Admin", society="Green Valley"),
-        },
-        "visitors": [
-            dict(id="v001", name="Elena Cross", phone="9876500111", flat="A-101", purpose="Personal Visit",
-                 entry_time=(_now()-timedelta(hours=1)).isoformat(), left_flat_time=None, exit_time=None, status="active", otp="482910"),
-            dict(id="v002", name="David Roy",   phone="9876500222", flat="B-202", purpose="Delivery",
-                 entry_time=(_now()-timedelta(hours=3)).isoformat(),
-                 left_flat_time=(_now()-timedelta(hours=1)).isoformat(),
-                 exit_time=_now().isoformat(), status="exited", otp="391027"),
-            dict(id="v003", name="Ramesh Nair", phone="9876500111", flat="C-303", purpose="Repair",
-                 entry_time=(_now()-timedelta(minutes=30)).isoformat(), left_flat_time=None, exit_time=None, status="active", otp="847362"),
-        ],
-        "pre_registered": [],
-        "blacklist": [
-            dict(phone="9999988888", reason="Theft attempt", added_by="admin", date="2025-01-15"),
-        ],
-        "lockers": [
-            dict(id=1, status="available", resident=None, code=None),
-            dict(id=2, status="occupied",  resident="A-101", code="7821"),
-            dict(id=3, status="available", resident=None, code=None),
-            dict(id=4, status="available", resident=None, code=None),
-        ],
-        "emergencies": [],
-    }
- 
- 
+    print("ℹ️   serviceAccountKey.json not found — using SQLite (data persists in secure_gate.db)")
+
+
+# ─────────────────────────────────────────────────────────
+# SQLite Setup
+# ─────────────────────────────────────────────────────────
+DB_PATH = "secure_gate.db"
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    return conn
+
+def init_db():
+    with get_db() as conn:
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS users (
+                username   TEXT PRIMARY KEY,
+                password   TEXT NOT NULL,
+                role       TEXT NOT NULL,
+                name       TEXT,
+                flat       TEXT DEFAULT '',
+                society    TEXT DEFAULT 'Green Valley'
+            );
+
+            CREATE TABLE IF NOT EXISTS visitors (
+                id             TEXT PRIMARY KEY,
+                name           TEXT NOT NULL,
+                phone          TEXT NOT NULL,
+                flat           TEXT NOT NULL,
+                purpose        TEXT,
+                entry_time     TEXT NOT NULL,
+                left_flat_time TEXT,
+                exit_time      TEXT,
+                status         TEXT DEFAULT 'active',
+                otp            TEXT,
+                added_by       TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS pre_registered (
+                id          TEXT PRIMARY KEY,
+                name        TEXT NOT NULL,
+                phone       TEXT NOT NULL,
+                flat        TEXT NOT NULL,
+                date        TEXT,
+                time        TEXT,
+                purpose     TEXT,
+                otp         TEXT,
+                status      TEXT DEFAULT 'pending',
+                created_by  TEXT,
+                created_at  TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS blacklist (
+                id        INTEGER PRIMARY KEY AUTOINCREMENT,
+                phone     TEXT NOT NULL,
+                reason    TEXT,
+                added_by  TEXT,
+                date      TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS lockers (
+                id       INTEGER PRIMARY KEY,
+                status   TEXT DEFAULT 'available',
+                resident TEXT,
+                code     TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS emergencies (
+                id           TEXT PRIMARY KEY,
+                type         TEXT,
+                description  TEXT,
+                triggered_by TEXT,
+                role         TEXT,
+                time         TEXT
+            );
+        """)
+
+        # Seed default users if table is empty
+        cur = conn.execute("SELECT COUNT(*) FROM users")
+        if cur.fetchone()[0] == 0:
+            users = [
+                ("guard001",      "Guard@123",  "guard",    "Ravi Kumar",    "",      "Green Valley"),
+                ("guard002",      "Guard@456",  "guard",    "Suresh Patil",  "",      "Green Valley"),
+                ("resident_a101", "Res@123",    "resident", "Priya Sharma",  "A-101", "Green Valley"),
+                ("resident_b202", "Res@456",    "resident", "Amit Patel",    "B-202", "Green Valley"),
+                ("admin",         "Admin@123",  "admin",    "Society Admin", "",      "Green Valley"),
+            ]
+            conn.executemany(
+                "INSERT INTO users VALUES (?,?,?,?,?,?)", users)
+
+        # Seed lockers if empty
+        cur = conn.execute("SELECT COUNT(*) FROM lockers")
+        if cur.fetchone()[0] == 0:
+            conn.executemany(
+                "INSERT INTO lockers (id,status,resident,code) VALUES (?,?,?,?)",
+                [(1,"available",None,None),(2,"available",None,None),
+                 (3,"available",None,None),(4,"available",None,None)])
+
+        # Seed sample blacklist if empty
+        cur = conn.execute("SELECT COUNT(*) FROM blacklist")
+        if cur.fetchone()[0] == 0:
+            conn.execute(
+                "INSERT INTO blacklist (phone,reason,added_by,date) VALUES (?,?,?,?)",
+                ("9999988888","Theft attempt","admin","2025-01-15"))
+
+        # Seed sample visitors if empty
+        cur = conn.execute("SELECT COUNT(*) FROM visitors")
+        if cur.fetchone()[0] == 0:
+            now = datetime.now()
+            visitors = [
+                ("v001","Elena Cross","9876500111","A-101","Personal Visit",
+                 (now-timedelta(hours=1)).isoformat(), None, None, "active","482910","guard001"),
+                ("v002","David Roy",  "9876500222","B-202","Delivery",
+                 (now-timedelta(hours=3)).isoformat(),
+                 (now-timedelta(hours=1)).isoformat(),
+                 now.isoformat(), "exited","391027","guard001"),
+                ("v003","Ramesh Nair","9876500111","C-303","Repair",
+                 (now-timedelta(minutes=30)).isoformat(), None, None, "active","847362","guard001"),
+            ]
+            conn.executemany(
+                "INSERT INTO visitors VALUES (?,?,?,?,?,?,?,?,?,?,?)", visitors)
+
+    print(f"✅  SQLite database ready: {DB_PATH}")
+
+# Initialise DB on startup
+if not FIREBASE:
+    init_db()
+
+
 # ─────────────────────────────────────────────────────────
 # Utility helpers
 # ─────────────────────────────────────────────────────────
 def gen_otp():
     return str(secrets.randbelow(900000) + 100000)
- 
+
 def now_iso():
     return datetime.now().isoformat()
- 
+
 def require(roles=None):
     """Returns (user_dict, None) or (None, error_response)."""
     u = session.get("user")
@@ -88,15 +202,24 @@ def require(roles=None):
     if roles and u.get("role") not in roles:
         return None, (jsonify(success=False, message="Access denied"), 403)
     return u, None
- 
-# ── Data accessors (Firebase ↔ mock) ─────────────────────
- 
+
+def row_to_dict(row):
+    return dict(row) if row else None
+
+def rows_to_list(rows):
+    return [dict(r) for r in rows]
+
+
+# ── Data accessors (Firebase ↔ SQLite) ───────────────────
+
 def get_user(username):
     if FIREBASE:
         d = db.collection("users").document(username).get()
         return d.to_dict() if d.exists else None
-    return MOCK["users"].get(username)
- 
+    with get_db() as conn:
+        row = conn.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
+        return row_to_dict(row)
+
 def get_visitors(flat=None, search=None):
     if FIREBASE:
         q = db.collection("visitors")
@@ -104,46 +227,51 @@ def get_visitors(flat=None, search=None):
             q = q.where("flat", "==", flat)
         rows = [{"id": d.id, **d.to_dict()} for d in q.stream()]
     else:
-        rows = list(MOCK["visitors"])
-        if flat:
-            rows = [v for v in rows if v.get("flat") == flat]
+        with get_db() as conn:
+            if flat:
+                rows = rows_to_list(conn.execute(
+                    "SELECT * FROM visitors WHERE flat=? ORDER BY entry_time DESC", (flat,)).fetchall())
+            else:
+                rows = rows_to_list(conn.execute(
+                    "SELECT * FROM visitors ORDER BY entry_time DESC").fetchall())
     if search:
         s = search.lower()
         rows = [v for v in rows if
-                s in v.get("name",  "").lower() or
-                s in v.get("phone", "").lower() or
-                s in v.get("flat",  "").lower() or
-                s in v.get("purpose","").lower()]
+                s in (v.get("name","") or "").lower() or
+                s in (v.get("phone","") or "").lower() or
+                s in (v.get("flat","") or "").lower() or
+                s in (v.get("purpose","") or "").lower()]
     return rows
- 
+
 def get_blacklist():
     if FIREBASE:
         return [d.to_dict() for d in db.collection("blacklist").stream()]
-    return MOCK["blacklist"]
- 
+    with get_db() as conn:
+        return rows_to_list(conn.execute("SELECT * FROM blacklist").fetchall())
+
 def is_blacklisted(phone):
-    return any(b["phone"] == phone for b in get_blacklist())
- 
+    return any(str(b.get("phone","")) == phone for b in get_blacklist())
+
 def detect_anomalies(visitors):
     alerts    = []
     p_flats   = {}
     p_count   = {}
-    bl_phones = {b["phone"] for b in get_blacklist()}
- 
+    bl_phones = {str(b.get("phone","")) for b in get_blacklist()}
+
     for v in visitors:
         ph, fl = v.get("phone",""), v.get("flat","")
         if not ph: continue
         p_flats.setdefault(ph, set()).add(fl)
         p_count[ph] = p_count.get(ph, 0) + 1
- 
+
     for ph, fls in p_flats.items():
         if len(fls) > 1:
-            alerts.append(dict(type="MULTI_FLAT",     severity="high",
+            alerts.append(dict(type="MULTI_FLAT", severity="high",
                 message=f"Phone {ph} used across {len(fls)} flats: {', '.join(sorted(fls))}"))
         if p_count[ph] >= 3:
             alerts.append(dict(type="FREQUENT_VISIT", severity="medium",
                 message=f"Phone {ph} has {p_count[ph]} visits in records"))
- 
+
     for v in visitors:
         if v.get("phone") in bl_phones and v.get("status") == "active":
             alerts.append(dict(type="BLACKLISTED", severity="critical",
@@ -152,12 +280,12 @@ def detect_anomalies(visitors):
             alerts.append(dict(type="PENDING_GATE_EXIT", severity="medium",
                 message=f"{v['name']} ({v['flat']}) marked left flat — awaiting gate confirmation"))
     return alerts
- 
- 
+
+
 # ─────────────────────────────────────────────────────────
 # AUTH
 # ─────────────────────────────────────────────────────────
- 
+
 @app.route("/api/login", methods=["POST"])
 def login():
     d        = request.get_json() or {}
@@ -166,13 +294,13 @@ def login():
     role     = d.get("role","").strip()
     if not all([username, password, role]):
         return jsonify(success=False, message="All fields are required"), 400
- 
+
     user = get_user(username)
     if not user or user.get("password") != password:
         return jsonify(success=False, message="Invalid username or password"), 401
     if user.get("role") != role:
         return jsonify(success=False, message=f"This account is not registered as {role}"), 403
- 
+
     session["user"] = dict(username=username, role=role,
                            name=user.get("name"), flat=user.get("flat",""))
     return jsonify(success=True, user=dict(
@@ -180,23 +308,23 @@ def login():
         name=user.get("name"), flat=user.get("flat",""),
         society=user.get("society","Green Valley")
     ))
- 
+
 @app.route("/api/logout", methods=["POST"])
 def logout():
     session.clear()
     return jsonify(success=True)
- 
+
 @app.route("/api/me")
 def me():
     u = session.get("user")
     return (jsonify(success=True, user=u) if u
             else jsonify(success=False, message="Not authenticated"), 401)
- 
- 
+
+
 # ─────────────────────────────────────────────────────────
 # VISITORS
 # ─────────────────────────────────────────────────────────
- 
+
 @app.route("/api/visitors")
 def list_visitors():
     user, err = require()
@@ -205,7 +333,7 @@ def list_visitors():
     search = request.args.get("search","")
     rows   = get_visitors(flat=flat, search=search)
     return jsonify(success=True, visitors=rows, total=len(rows))
- 
+
 @app.route("/api/visitors", methods=["POST"])
 def add_visitor():
     user, err = require(["guard","admin"])
@@ -218,17 +346,23 @@ def add_visitor():
         return jsonify(success=False, message="Phone must be 10 digits"), 400
     if is_blacklisted(phone):
         return jsonify(success=False, message=f"⛔ Phone {phone} is BLACKLISTED. Entry denied."), 403
- 
+
     otp = gen_otp()
-    vis = dict(id=f"v{secrets.token_hex(4)}", name=name, phone=phone, flat=flat,
-               purpose=purpose, entry_time=now_iso(), left_flat_time=None,
-               exit_time=None, status="active", otp=otp, added_by=user["username"])
+    vid = f"v{secrets.token_hex(4)}"
+    vis = dict(id=vid, name=name, phone=phone, flat=flat, purpose=purpose,
+               entry_time=now_iso(), left_flat_time=None, exit_time=None,
+               status="active", otp=otp, added_by=user["username"])
+
     if FIREBASE:
-        db.collection("visitors").document(vis["id"]).set(vis)
+        db.collection("visitors").document(vid).set(vis)
     else:
-        MOCK["visitors"].append(vis)
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO visitors VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (vid, name, phone, flat, purpose, vis["entry_time"],
+                 None, None, "active", otp, user["username"]))
     return jsonify(success=True, visitor=vis, otp=otp)
- 
+
 @app.route("/api/visitors/<vid>/left-flat", methods=["PATCH"])
 def left_flat(vid):
     user, err = require(["resident","admin"])
@@ -237,10 +371,10 @@ def left_flat(vid):
     if FIREBASE:
         db.collection("visitors").document(vid).update({"left_flat_time": t})
     else:
-        for v in MOCK["visitors"]:
-            if v["id"] == vid: v["left_flat_time"] = t; break
+        with get_db() as conn:
+            conn.execute("UPDATE visitors SET left_flat_time=? WHERE id=?", (t, vid))
     return jsonify(success=True, left_flat_time=t)
- 
+
 @app.route("/api/visitors/<vid>/exit", methods=["PATCH"])
 def exit_visitor(vid):
     user, err = require(["guard","admin"])
@@ -249,19 +383,17 @@ def exit_visitor(vid):
     if FIREBASE:
         db.collection("visitors").document(vid).update({"exit_time": t, "status": "exited"})
     else:
-        for v in MOCK["visitors"]:
-            if v["id"] == vid:
-                v["left_flat_time"] = v.get("left_flat_time") or t
-                v["exit_time"]      = t
-                v["status"]         = "exited"
-                break
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE visitors SET exit_time=?, status='exited', left_flat_time=COALESCE(left_flat_time,?) WHERE id=?",
+                (t, t, vid))
     return jsonify(success=True, exit_time=t)
- 
- 
+
+
 # ─────────────────────────────────────────────────────────
 # PRE-REGISTER
 # ─────────────────────────────────────────────────────────
- 
+
 @app.route("/api/pre-register", methods=["POST"])
 def pre_register():
     user, err = require(["resident","admin"])
@@ -276,17 +408,22 @@ def pre_register():
         return jsonify(success=False, message="Phone must be 10 digits"), 400
     if is_blacklisted(phone):
         return jsonify(success=False, message=f"⛔ Phone {phone} is BLACKLISTED"), 403
- 
+
     otp   = gen_otp()
-    entry = dict(id=f"pr{secrets.token_hex(4)}", name=name, phone=phone, flat=flat,
+    prid  = f"pr{secrets.token_hex(4)}"
+    entry = dict(id=prid, name=name, phone=phone, flat=flat,
                  date=date_, time=time_, purpose=purpose, otp=otp,
                  status="pending", created_by=user["username"], created_at=now_iso())
     if FIREBASE:
-        db.collection("pre_registered").document(entry["id"]).set(entry)
+        db.collection("pre_registered").document(prid).set(entry)
     else:
-        MOCK["pre_registered"].append(entry)
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO pre_registered VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (prid, name, phone, flat, date_, time_, purpose, otp,
+                 "pending", user["username"], entry["created_at"]))
     return jsonify(success=True, entry=entry, otp=otp)
- 
+
 @app.route("/api/pre-register/verify", methods=["POST"])
 def verify_pre():
     user, err = require(["guard","admin"])
@@ -297,16 +434,19 @@ def verify_pre():
                   .where("otp","==",otp).where("status","==","pending").stream())
         matches = [{"id":d.id,**d.to_dict()} for d in docs]
     else:
-        matches = [p for p in MOCK["pre_registered"] if p["otp"]==otp and p["status"]=="pending"]
+        with get_db() as conn:
+            matches = rows_to_list(conn.execute(
+                "SELECT * FROM pre_registered WHERE otp=? AND status='pending'",
+                (otp,)).fetchall())
     if not matches:
         return jsonify(success=False, message="Invalid or already used OTP"), 404
     return jsonify(success=True, pre_registered=matches[0])
- 
- 
+
+
 # ─────────────────────────────────────────────────────────
 # ANALYTICS
 # ─────────────────────────────────────────────────────────
- 
+
 @app.route("/api/analytics")
 def analytics():
     user, err = require()
@@ -320,12 +460,12 @@ def analytics():
         stats=dict(today_count=len(today_v), active_count=len(active),
                    total_count=len(all_v),   alert_count=len(alerts)),
         alerts=alerts)
- 
- 
+
+
 # ─────────────────────────────────────────────────────────
 # LOCKERS
 # ─────────────────────────────────────────────────────────
- 
+
 @app.route("/api/lockers")
 def list_lockers():
     _, err = require()
@@ -333,9 +473,10 @@ def list_lockers():
     if FIREBASE:
         rows = [d.to_dict() for d in db.collection("lockers").stream()]
     else:
-        rows = MOCK["lockers"]
+        with get_db() as conn:
+            rows = rows_to_list(conn.execute("SELECT * FROM lockers ORDER BY id").fetchall())
     return jsonify(success=True, lockers=rows)
- 
+
 @app.route("/api/lockers/<int:lid>/assign", methods=["POST"])
 def assign_locker(lid):
     user, err = require(["guard","admin"])
@@ -346,40 +487,60 @@ def assign_locker(lid):
         db.collection("lockers").document(str(lid)).update(
             dict(status="occupied", resident=resident, code=code))
     else:
-        for l in MOCK["lockers"]:
-            if l["id"] == lid:
-                l.update(status="occupied", resident=resident, code=code); break
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE lockers SET status='occupied', resident=?, code=? WHERE id=?",
+                (resident, code, lid))
     return jsonify(success=True, code=code)
- 
- 
+
+@app.route("/api/lockers/<int:lid>/release", methods=["POST"])
+def release_locker(lid):
+    user, err = require(["guard","admin"])
+    if err: return err
+    if FIREBASE:
+        db.collection("lockers").document(str(lid)).update(
+            dict(status="available", resident=None, code=None))
+    else:
+        with get_db() as conn:
+            conn.execute(
+                "UPDATE lockers SET status='available', resident=NULL, code=NULL WHERE id=?",
+                (lid,))
+    return jsonify(success=True)
+
+
 # ─────────────────────────────────────────────────────────
 # BLACKLIST
 # ─────────────────────────────────────────────────────────
- 
+
 @app.route("/api/blacklist")
 def list_blacklist():
     _, err = require(["admin"])
     if err: return err
     return jsonify(success=True, blacklist=get_blacklist())
- 
+
 @app.route("/api/blacklist", methods=["POST"])
 def add_blacklist():
     user, err = require(["admin"])
     if err: return err
     d     = request.get_json() or {}
-    entry = dict(phone=d.get("phone",""), reason=d.get("reason",""),
+    phone  = d.get("phone","")
+    reason = d.get("reason","")
+    entry = dict(phone=phone, reason=reason,
                  added_by=user["username"], date=datetime.now().strftime("%Y-%m-%d"))
     if FIREBASE:
         db.collection("blacklist").add(entry)
     else:
-        MOCK["blacklist"].append(entry)
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO blacklist (phone,reason,added_by,date) VALUES (?,?,?,?)",
+                (phone, reason, user["username"], entry["date"]))
     return jsonify(success=True)
- 
- 
+
+
 # ─────────────────────────────────────────────────────────
 # EMERGENCY
 # ─────────────────────────────────────────────────────────
- 
+
 @app.route("/api/emergency", methods=["POST"])
 def emergency():
     user, err = require()
@@ -393,8 +554,12 @@ def emergency():
     if FIREBASE:
         db.collection("emergencies").document(em["id"]).set(em)
     else:
-        MOCK["emergencies"].append(em)
- 
+        with get_db() as conn:
+            conn.execute(
+                "INSERT INTO emergencies VALUES (?,?,?,?,?,?)",
+                (em["id"], em["type"], em["description"],
+                 em["triggered_by"], em["role"], em["time"]))
+
     print(f"\n{'='*48}")
     print(f"  🚨  EMERGENCY  —  {em['type'].upper()}")
     print(f"      By  : {em['triggered_by']} ({em['role']})")
@@ -402,7 +567,7 @@ def emergency():
     print(f"      Time: {em['time']}")
     print(f"{'='*48}\n")
     return jsonify(success=True, alert=em)
- 
+
 @app.route("/api/emergencies")
 def list_emergencies():
     _, err = require(["admin"])
@@ -412,18 +577,20 @@ def list_emergencies():
                 db.collection("emergencies")
                   .order_by("time", direction="DESCENDING").limit(50).stream()]
     else:
-        rows = sorted(MOCK["emergencies"], key=lambda x: x["time"], reverse=True)
+        with get_db() as conn:
+            rows = rows_to_list(conn.execute(
+                "SELECT * FROM emergencies ORDER BY time DESC LIMIT 50").fetchall())
     return jsonify(success=True, emergencies=rows)
- 
- 
+
+
 # ─────────────────────────────────────────────────────────
-# SEED (run once to populate Firebase)
+# SEED (run once to populate Firebase — SQLite auto-seeds)
 # ─────────────────────────────────────────────────────────
- 
+
 @app.route("/api/seed", methods=["POST"])
 def seed():
     if not FIREBASE:
-        return jsonify(message="Firebase not connected — using mock data in memory.")
+        return jsonify(message="Using SQLite — data is already auto-seeded on first run. No action needed.")
     users = [
         dict(username="guard001",       password="Guard@123",  role="guard",    name="Ravi Kumar",    society="Green Valley"),
         dict(username="guard002",       password="Guard@456",  role="guard",    name="Suresh Patil",  society="Green Valley"),
@@ -437,8 +604,8 @@ def seed():
         db.collection("lockers").document(str(i)).set(
             dict(id=i, status="available", resident=None, code=None))
     return jsonify(success=True, message="Demo data seeded to Firebase ✅")
- 
- 
+
+
 # ─────────────────────────────────────────────────────────
 # Run
 # ─────────────────────────────────────────────────────────
@@ -447,10 +614,12 @@ if __name__ == "__main__":
     print("   🔐  Secure Gate Backend  ·  http://localhost:5000")
     print("═"*50)
     if not FIREBASE:
-        print("   Mode : MOCK  (no Firebase)")
+        print("   Mode : SQLite  (secure_gate.db)")
+        print("   Data persists across restarts ✅")
         print()
         print("   Demo accounts:")
         print("   guard001        /  Guard@123")
+        print("   guard002        /  Guard@456")
         print("   resident_a101   /  Res@123")
         print("   resident_b202   /  Res@456")
         print("   admin           /  Admin@123")

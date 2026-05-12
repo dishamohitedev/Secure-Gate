@@ -2862,7 +2862,7 @@
       /* ══════════════════════════════════════════════════════
    SETUP
 ══════════════════════════════════════════════════════ */
-      const API = "http://localhost:5000/api";
+      const API = "/api";
       const role =
         new URLSearchParams(window.location.search).get("role") || "guard";
       let currentUser = JSON.parse(
@@ -3085,6 +3085,11 @@
             credentials: "include",
             ...opts,
           });
+          if (r.status === 401) {
+            sessionStorage.removeItem("secureGateUser");
+            window.location.href = `login.html?role=${role}`;
+            return null;
+          }
           return await r.json();
         } catch {
           return null;

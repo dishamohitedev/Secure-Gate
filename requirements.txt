@@ -1,3 +1,5 @@
 flask==3.0.3
 flask-cors==4.0.1
-firebase-admin==6.5.0
+
+# Optional — only needed if you want to use Firebase instead of SQLite
+# firebase-admin==6.5.0
