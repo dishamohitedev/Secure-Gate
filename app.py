@@ -377,9 +377,10 @@ def left_flat(vid):
 
 @app.route("/api/visitors/<vid>/exit", methods=["PATCH"])
 def exit_visitor(vid):
-    user, err = require(["guard","admin"])
+    user, err = require(["guard","admin","resident"])  # allow all roles for direct exit
     if err: return err
     t = now_iso()
+    print(f"EXIT: visitor {vid} by {user.get('username')} ({user.get('role')})")
     if FIREBASE:
         db.collection("visitors").document(vid).update({"exit_time": t, "status": "exited"})
     else:

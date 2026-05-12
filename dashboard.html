@@ -3214,7 +3214,7 @@
         renderAlerts(alerts);
         renderPendingGate();
         renderPendingApprovals();
-        renderRecent();
+        await renderRecent();
       }
 
       /* ── Filtered visitors ── */
@@ -3299,9 +3299,12 @@
         renderLogTable(vis);
       }
 
-      /* ── Render: recent ── */
-      function renderRecent() {
-        const vis = visibleVisitors();
+      /* ── Render: recent — always fetches from API ── */
+      async function renderRecent() {
+        const data = await apiFetch("/visitors");
+        let vis = data?.success ? data.visitors : DB.visitors;
+        if (role === "resident")
+          vis = vis.filter((v) => v.flat === currentUser.flat);
         const recent = [...vis]
           .sort((a, b) => new Date(b.entry_time) - new Date(a.entry_time))
           .slice(0, 5);
@@ -3855,32 +3858,31 @@
 
       /* ── Gate exit (guard/admin) ── */
       async function markGateExit(id) {
-        const v = DB.visitors.find((x) => x.id === id);
-        if (!v) return;
-        v.exit_time = new Date().toISOString();
-        v.status = "exited";
-        await apiFetch(`/visitors/${id}/exit`, {
+        const res = await apiFetch(`/visitors/${id}/exit`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
         });
-        showToast(`${v.name} — gate exit confirmed at ${fmtTime(v.exit_time)}`);
-        loadVisitors();
-        loadStats();
+        if (res?.success) {
+          showToast("Gate exit confirmed");
+        } else {
+          showToast("Failed to confirm exit", "error");
+        }
+        await loadVisitors();
+        await loadStats();
       }
 
       async function markDirectExit(id) {
-        const v = DB.visitors.find((x) => x.id === id);
-        if (!v) return;
-        v.left_flat_time = v.left_flat_time || new Date().toISOString();
-        v.exit_time = new Date().toISOString();
-        v.status = "exited";
-        await apiFetch(`/visitors/${id}/exit`, {
+        const res = await apiFetch(`/visitors/${id}/exit`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
         });
-        showToast(`${v.name} marked as exited`);
-        loadVisitors();
-        loadStats();
+        if (res?.success) {
+          showToast("Visitor marked as exited");
+        } else {
+          showToast("Failed to mark exit", "error");
+        }
+        await loadVisitors();
+        await loadStats();
       }
 
       /* ── Lockers ── */
