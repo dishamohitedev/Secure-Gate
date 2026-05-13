@@ -562,16 +562,7 @@
         width: 100%;
         border-collapse: collapse;
       }
-      th {
-        font-size: 0.68rem;
-        letter-spacing: 0.9px;
-        color: #3a5080;
-        padding: 8px 10px;
-        text-align: left;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        text-transform: uppercase;
-      }
-      td {
+      table td {
         padding: 11px 10px;
         font-size: 0.81rem;
         border-bottom: 1px solid rgba(255, 255, 255, 0.03);
@@ -1928,9 +1919,12 @@
       <div class="section" id="alerts-section">
         <div class="page-header">
           <div>
-            <h1 data-t="securityAlerts">Security Alerts</h1>
+            <h1 data-t="securityAlerts">System Alerts</h1>
             <p data-t="alertsSub">
-              AI-detected anomalies and suspicious patterns
+              Rule-based anomalies and suspicious patterns
+            </p>
+            <p style="font-size: 0.7rem; color: #5a7098; margin-top: 6px">
+              Last updated: <span id="alertsUpdatedAt">—</span>
             </p>
           </div>
           <button class="emergency-float" onclick="openEmergency()">
@@ -2733,8 +2727,8 @@
           noRequests: "No walk-in requests sent yet.",
           logbook: "Visitor Logbook",
           logSubtitle: "Complete visitor records",
-          securityAlerts: "Security Alerts",
-          alertsSub: "AI-detected anomalies and suspicious patterns",
+          securityAlerts: "System Alerts",
+          alertsSub: "Rule-based anomalies and suspicious patterns",
           smartLockers: "Smart Lockers",
           lockerSub: "Delivery locker management",
           lockerStatus: "Locker Status",
@@ -2801,8 +2795,8 @@
           noRequests: "अभी तक कोई वॉक-इन अनुरोध नहीं भेजा गया।",
           logbook: "विज़िटर लॉगबुक",
           logSubtitle: "सभी विज़िटर रिकॉर्ड",
-          securityAlerts: "सुरक्षा अलर्ट",
-          alertsSub: "AI-पहचाने गए संदिग्ध पैटर्न",
+          securityAlerts: "सिस्टम अलर्ट",
+          alertsSub: "नियम-आधारित संदिग्ध पैटर्न",
           smartLockers: "स्मार्ट लॉकर",
           lockerSub: "डिलीवरी लॉकर प्रबंधन",
           lockerStatus: "लॉकर स्थिति",
@@ -2867,8 +2861,8 @@
           noRequests: "अद्याप कोणतीही वॉक-इन विनंती पाठविलेली नाही.",
           logbook: "अभ्यागत नोंदवही",
           logSubtitle: "संपूर्ण अभ्यागत नोंदी",
-          securityAlerts: "सुरक्षा सूचना",
-          alertsSub: "AI-शोधलेले संशयास्पद नमुने",
+          securityAlerts: "सिस्टम सूचना",
+          alertsSub: "नियम-आधारित संशयास्पद नमुने",
           smartLockers: "स्मार्ट लॉकर",
           lockerSub: "डिलिव्हरी लॉकर व्यवस्थापन",
           lockerStatus: "लॉकर स्थिती",
@@ -3160,6 +3154,7 @@
       async function apiFetch(path, opts = {}) {
         try {
           const r = await fetch(`${API}${path}`, {
+            cache: "no-store",
             credentials: "include",
             ...opts,
           });
@@ -3284,6 +3279,14 @@
         document.getElementById("statActive").textContent = active;
         document.getElementById("statAlerts").textContent = aCount;
         document.getElementById("statTotal").textContent = total;
+        const alertsUpdatedAt = document.getElementById("alertsUpdatedAt");
+        if (alertsUpdatedAt) {
+          alertsUpdatedAt.textContent = new Date().toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+        }
 
         const badge = document.getElementById("alertBadge");
         badge.textContent = aCount;
@@ -3476,12 +3479,28 @@
           medium: "#FFD050",
         };
         c.innerHTML = alerts
-          .map(
-            (a) => `<div class="alert-item alert-${a.severity || "high"}">
+          .map((a) => {
+            const title = (a.type || "Alert").replace(/_/g, " ");
+            let actionBtn = "";
+            try {
+              if (
+                role === "resident" &&
+                a.type === "FREQUENT_VISIT" &&
+                Array.isArray(a.flats) &&
+                a.flats.includes(currentUser.flat)
+              ) {
+                actionBtn = `<div style="margin-top:6px"><button class="btn btn-sm btn-primary" onclick="confirmRelative('${esc(
+                  a.phone,
+                )}','${esc(currentUser.flat)}','${esc(a.type)}','${esc(a.message || "")}')">Confirm as relative</button></div>`;
+              }
+            } catch (e) {
+              actionBtn = "";
+            }
+            return ` <div class="alert-item alert-${a.severity || "high"}">
     <i class="${ICONS[a.severity] || ICONS.high}" style="color:${COLORS[a.severity] || COLORS.high};font-size:1.1rem;margin-top:2px"></i>
-    <div><div class="alert-title">${(a.type || "Alert").replace(/_/g, " ")}</div><div class="alert-sub">${esc(a.message)}</div></div>
-  </div>`,
-          )
+    <div><div class="alert-title">${title}</div><div class="alert-sub">${esc(a.message)}</div>${actionBtn}</div>
+  </div>`;
+          })
           .join("");
       }
 
@@ -3512,6 +3531,29 @@
     </div>`,
           )
           .join("");
+      }
+
+      async function confirmRelative(phone, flat, type, message) {
+        if (!phone || !flat) return;
+        const resp = await apiFetch("/trusted-phones", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: phone, flat: flat }),
+        });
+        if (resp && resp.success) {
+          // Acknowledge the specific alert so it disappears immediately
+          if (type && message) {
+            await apiFetch("/alerts/ack", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ type: type, message: message }),
+            });
+          }
+          showToast("Confirmed as relative — alerts refreshed", "ok");
+          await loadStats();
+        } else {
+          showToast((resp && resp.message) || "Failed to confirm", "error");
+        }
       }
 
       /* ══════════════════════════════════════════════════════
@@ -4849,7 +4891,7 @@
 
       /* ── Navigation ── */
       document.querySelectorAll(".nav-item").forEach((item) => {
-        item.addEventListener("click", () => {
+        item.addEventListener("click", async () => {
           const sec = item.dataset.section;
           if (!sec) return;
           document
@@ -4868,7 +4910,12 @@
             renderPreRegList();
             renderPendingApprovals();
           }
-          if (sec === "alerts") loadStats();
+          if (sec === "alerts") {
+            // Hide the badge number when viewing alerts (alerts remain visible)
+            const badge = document.getElementById("alertBadge");
+            if (badge) badge.classList.remove("show");
+            await loadStats();
+          }
           if (sec === "analytics") buildAnalytics();
           if (sec === "entry") {
             renderWalkinQueue();

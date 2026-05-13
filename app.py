@@ -155,6 +155,23 @@ def init_db():
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS trusted_phones (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                phone        TEXT NOT NULL,
+                flat         TEXT NOT NULL,
+                confirmed_by TEXT,
+                confirmed_at TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS acknowledged_alerts (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                alert_key       TEXT UNIQUE,
+                type            TEXT,
+                message         TEXT,
+                acknowledged_by TEXT,
+                acknowledged_at TEXT
+            );
+
             CREATE TABLE IF NOT EXISTS walkin_queue (
                 id         TEXT PRIMARY KEY,
                 name       TEXT NOT NULL,
@@ -284,28 +301,50 @@ def get_blacklist():
     with get_db() as conn:
         return rows_to_list(conn.execute("SELECT * FROM blacklist").fetchall())
 
+
+def normalize_phone(p):
+    """Return last 10 digits from input, or empty string if none."""
+    return ''.join(re.findall(r"\d", str(p) or ""))[-10:]
+
 def is_blacklisted(phone):
-    return any(str(b.get("phone","")) == phone for b in get_blacklist())
+    np = normalize_phone(phone)
+    return any(normalize_phone(b.get("phone","")) == np for b in get_blacklist())
 
 def detect_anomalies(visitors):
     alerts    = []
     p_flats   = {}
     p_count   = {}
-    bl_phones = {str(b.get("phone","")) for b in get_blacklist()}
+    bl_phones = {normalize_phone(b.get("phone","")) for b in get_blacklist()}
+    # trusted phone-flat pairs (phone, flat) that residents confirmed
+    with get_db() as conn:
+        trusted_rows = rows_to_list(conn.execute("SELECT phone,flat FROM trusted_phones").fetchall())
+    trusted_set = {(normalize_phone(t.get("phone","")), t.get("flat","")) for t in trusted_rows}
 
     for v in visitors:
-        ph, fl = v.get("phone",""), v.get("flat","")
-        if not ph: continue
+        raw_ph, fl = v.get("phone",""), v.get("flat","")
+        ph = normalize_phone(raw_ph)
+        if not ph:
+            continue
         p_flats.setdefault(ph, set()).add(fl)
         p_count[ph] = p_count.get(ph, 0) + 1
 
     for ph, fls in p_flats.items():
         if len(fls) > 1:
             alerts.append(dict(type="MULTI_FLAT", severity="high",
+                phone=ph,
+                flats=sorted(fls),
                 message=f"Phone {ph} used across {len(fls)} flats: {', '.join(sorted(fls))}"))
+        # If phone is frequent but visits are only for a single flat and that pair is trusted, skip alert
         if p_count[ph] >= 3:
+            if len(fls) == 1:
+                only_flat = next(iter(fls))
+                if (ph, only_flat) in trusted_set:
+                    continue
             alerts.append(dict(type="FREQUENT_VISIT", severity="medium",
-                message=f"Phone {ph} has {p_count[ph]} visits in records"))
+                phone=ph,
+                flats=sorted(fls),
+                count=p_count[ph],
+                message=f"Phone {ph} has {p_count[ph]} visits in records (flats: {', '.join(sorted(fls))})"))
 
     for v in visitors:
         if v.get("phone") in bl_phones and v.get("status") == "active":
@@ -315,6 +354,41 @@ def detect_anomalies(visitors):
             alerts.append(dict(type="PENDING_GATE_EXIT", severity="medium",
                 message=f"{v['name']} ({v['flat']}) marked left flat — awaiting gate confirmation"))
     return alerts
+
+
+@app.route("/api/trusted-phones")
+def list_trusted_phones():
+    user, err = require()
+    if err: return err
+    with get_db() as conn:
+        rows = rows_to_list(conn.execute("SELECT * FROM trusted_phones ORDER BY id DESC").fetchall())
+    return jsonify(success=True, trusted=rows)
+
+
+@app.route("/api/trusted-phones", methods=["POST"])
+def add_trusted_phone():
+    user, err = require()
+    if err: return err
+    d = request.get_json() or {}
+    phone = (d.get("phone") or "").strip()
+    flat  = (d.get("flat")  or "").strip()
+    if not phone or not flat:
+        return jsonify(success=False, message="phone and flat are required"), 400
+    now = now_iso()
+    nphone = normalize_phone(phone)
+    with get_db() as conn:
+        conn.execute("INSERT INTO trusted_phones (phone,flat,confirmed_by,confirmed_at) VALUES (?,?,?,?)",
+                     (nphone, flat, user.get("username"), now))
+    return jsonify(success=True)
+
+
+@app.route("/api/trusted-phones/<int:tid>", methods=["DELETE"])
+def remove_trusted_phone(tid):
+    user, err = require()
+    if err: return err
+    with get_db() as conn:
+        conn.execute("DELETE FROM trusted_phones WHERE id=?", (tid,))
+    return jsonify(success=True)
 
 
 # ─────────────────────────────────────────────────────────
@@ -492,10 +566,77 @@ def analytics():
     today_v = [v for v in all_v if datetime.fromisoformat(v["entry_time"]).date() == today]
     active  = [v for v in all_v if v.get("status") == "active"]
     alerts  = detect_anomalies(all_v)
+
+    # Filter out acknowledged alerts
+    with get_db() as conn:
+        ack_rows = rows_to_list(conn.execute("SELECT alert_key FROM acknowledged_alerts").fetchall())
+    ack_set = {r.get("alert_key","") for r in ack_rows}
+    visible_alerts = []
+    for a in alerts:
+        key = f"{a.get('type','')}|{a.get('message','')}"
+        if key not in ack_set:
+            visible_alerts.append(a)
+
     return jsonify(success=True,
         stats=dict(today_count=len(today_v), active_count=len(active),
-                   total_count=len(all_v),   alert_count=len(alerts)),
-        alerts=alerts)
+                   total_count=len(all_v),   alert_count=len(visible_alerts)),
+        alerts=visible_alerts)
+
+
+@app.route("/api/alerts/ack-current", methods=["POST"])
+def ack_current_alerts():
+    user, err = require()
+    if err: return err
+    all_v = get_visitors()
+    alerts = detect_anomalies(all_v)
+    inserted = 0
+    with get_db() as conn:
+        for a in alerts:
+            key = f"{a.get('type','')}|{a.get('message','')}"
+            try:
+                conn.execute("INSERT INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
+                             (key, a.get('type'), a.get('message'), user.get('username'), now_iso()))
+                inserted += 1
+            except sqlite3.IntegrityError:
+                pass
+    return jsonify(success=True, acknowledged=inserted)
+
+
+@app.route("/api/alerts/ack", methods=["POST"])
+def ack_single_alert():
+    user, err = require()
+    if err: return err
+    d = request.get_json() or {}
+    typ = d.get('type','')
+    msg = d.get('message','')
+    if not typ or not msg:
+        return jsonify(success=False, message="type and message required"), 400
+    key = f"{typ}|{msg}"
+    with get_db() as conn:
+        try:
+            conn.execute("INSERT INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
+                         (key, typ, msg, user.get('username'), now_iso()))
+        except sqlite3.IntegrityError:
+            pass
+    return jsonify(success=True)
+
+
+@app.route("/api/alerts/acks")
+def list_acknowledged_alerts():
+    user, err = require()
+    if err: return err
+    with get_db() as conn:
+        rows = rows_to_list(conn.execute("SELECT * FROM acknowledged_alerts ORDER BY acknowledged_at DESC").fetchall())
+    return jsonify(success=True, acks=rows)
+
+
+@app.route("/api/alerts/acks/<int:aid>", methods=["DELETE"])
+def delete_ack(aid):
+    user, err = require()
+    if err: return err
+    with get_db() as conn:
+        conn.execute("DELETE FROM acknowledged_alerts WHERE id=?", (aid,))
+    return jsonify(success=True)
 
 
 # ─────────────────────────────────────────────────────────
