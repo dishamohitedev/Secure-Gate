@@ -1384,17 +1384,46 @@
         <div
           class="section-card"
           id="residentOverviewApprovalCard"
-          style="display:none; border:1px solid rgba(224,160,48,0.4); background:rgba(224,160,48,0.06);"
+          style="
+            display: none;
+            border: 1px solid rgba(224, 160, 48, 0.4);
+            background: rgba(224, 160, 48, 0.06);
+          "
         >
-          <h3 style="display:flex;align-items:center;gap:10px;">
-            <span style="background:rgba(224,160,48,0.2);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
-              <i class="fas fa-bell" style="color:#e0a030;font-size:1rem;"></i>
+          <h3 style="display: flex; align-items: center; gap: 10px">
+            <span
+              style="
+                background: rgba(224, 160, 48, 0.2);
+                border-radius: 50%;
+                width: 34px;
+                height: 34px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+            >
+              <i
+                class="fas fa-bell"
+                style="color: #e0a030; font-size: 1rem"
+              ></i>
             </span>
-            <span style="color:#e0c080;">Visitor Approval Required</span>
-            <span id="residentOverviewBadge" style="background:#e0a030;color:#0a0f1e;border-radius:20px;padding:2px 10px;font-size:0.75rem;font-weight:700;margin-left:4px;"></span>
+            <span style="color: #e0c080">Visitor Approval Required</span>
+            <span
+              id="residentOverviewBadge"
+              style="
+                background: #e0a030;
+                color: #0a0f1e;
+                border-radius: 20px;
+                padding: 2px 10px;
+                font-size: 0.75rem;
+                font-weight: 700;
+                margin-left: 4px;
+              "
+            ></span>
           </h3>
-          <p style="font-size:0.78rem;color:#8a7050;margin-bottom:14px;">
-            The guard is requesting entry for the following visitors to your flat. Please approve or deny.
+          <p style="font-size: 0.78rem; color: #8a7050; margin-bottom: 14px">
+            The guard is requesting entry for the following visitors to your
+            flat. Please approve or deny.
           </p>
           <div id="residentOverviewApprovalList"></div>
         </div>
@@ -1403,16 +1432,31 @@
         <div
           class="section-card"
           id="residentLockerNotifCard"
-          style="display:none; border:1px solid rgba(79,158,255,0.4); background:rgba(79,158,255,0.06);"
+          style="
+            display: none;
+            border: 1px solid rgba(79, 158, 255, 0.4);
+            background: rgba(79, 158, 255, 0.06);
+          "
         >
-          <h3 style="display:flex;align-items:center;gap:10px;">
-            <span style="background:rgba(79,158,255,0.2);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
-              <i class="fas fa-box" style="color:#4f9eff;font-size:1rem;"></i>
+          <h3 style="display: flex; align-items: center; gap: 10px">
+            <span
+              style="
+                background: rgba(79, 158, 255, 0.2);
+                border-radius: 50%;
+                width: 34px;
+                height: 34px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+              "
+            >
+              <i class="fas fa-box" style="color: #4f9eff; font-size: 1rem"></i>
             </span>
-            <span style="color:#a0c8ff;">📦 Delivery in Locker</span>
+            <span style="color: #a0c8ff">📦 Delivery in Locker</span>
           </h3>
-          <p style="font-size:0.78rem;color:#5a7098;margin-bottom:14px;">
-            A delivery has been placed in a locker for your flat. Use the code below to collect it.
+          <p style="font-size: 0.78rem; color: #5a7098; margin-bottom: 14px">
+            A delivery has been placed in a locker for your flat. Use the code
+            below to collect it.
           </p>
           <div id="residentLockerNotifList"></div>
         </div>
@@ -3337,7 +3381,8 @@
       async function renderRecent() {
         const data = await apiFetch("/visitors");
         let vis = data?.success ? data.visitors : DB.visitors;
-        if (role === "resident") vis = vis.filter(v => v.flat === currentUser.flat);
+        if (role === "resident")
+          vis = vis.filter((v) => v.flat === currentUser.flat);
         const recent = [...vis]
           .sort((a, b) => new Date(b.entry_time) - new Date(a.entry_time))
           .slice(0, 5);
@@ -3517,7 +3562,8 @@
 
           if (!apiResponse?.success) {
             showToast(
-              "Failed to send request: " + (apiResponse?.message || "Unknown error"),
+              "Failed to send request: " +
+                (apiResponse?.message || "Unknown error"),
               "error",
             );
             return;
@@ -3528,7 +3574,10 @@
           );
           document.getElementById("visPurpose").value = "";
 
-          showToast(`Approval request sent to resident of ${flat}. Waiting for response.`, "ok");
+          showToast(
+            `Approval request sent to resident of ${flat}. Waiting for response.`,
+            "ok",
+          );
           await renderWalkinQueue();
           await loadStats();
           await loadVisitors();
@@ -3594,37 +3643,55 @@
         const queue = data?.success ? data.queue : [];
 
         if (role === "guard" || role === "admin") {
-          const pending = queue.filter(q => q.status === "waiting" || q.status === "approved");
+          const pending = queue.filter(
+            (q) => q.status === "waiting" || q.status === "approved",
+          );
           const card = document.getElementById("pendingApprovalsCard");
           if (card) card.style.display = pending.length ? "block" : "none";
           const listEl = document.getElementById("pendingApprovalsList");
-          if (listEl) listEl.innerHTML = pending.map((q) => {
-            const isApproved = q.status === "approved";
-            return `<div class="walkin-card ${isApproved ? "approved" : "waiting"}">
+          if (listEl)
+            listEl.innerHTML =
+              pending
+                .map((q) => {
+                  const isApproved = q.status === "approved";
+                  return `<div class="walkin-card ${isApproved ? "approved" : "waiting"}">
         <div class="wc-info">
           <div class="wc-name">${esc(q.name)} <span style="font-weight:400;color:#5A7098;font-size:0.75rem">→ ${esc(q.flat)}</span></div>
           <div class="wc-meta">${esc(q.purpose)} · ${fmtTime(q.time)}</div>
         </div>
-        ${isApproved
-          ? `<button class="btn btn-success btn-sm" onclick="grantEntryFromApproval('${q.id}')"><i class="fas fa-door-open"></i> ${t("allowEntry")}</button>`
-          : `<span class="status-pill pill-waiting"><i class="fas fa-clock"></i> ${t("waitingApproval")}</span>`
+        ${
+          isApproved
+            ? `<button class="btn btn-success btn-sm" onclick="grantEntryFromApproval('${q.id}')"><i class="fas fa-door-open"></i> ${t("allowEntry")}</button>`
+            : `<span class="status-pill pill-waiting"><i class="fas fa-clock"></i> ${t("waitingApproval")}</span>`
         }
       </div>`;
-          }).join("") || `<p style="color:#3A5080;font-size:0.82rem;padding:8px">${t("noRequests")}</p>`;
+                })
+                .join("") ||
+              `<p style="color:#3A5080;font-size:0.82rem;padding:8px">${t("noRequests")}</p>`;
         }
 
         if (role === "resident") {
-          const myRequests = queue.filter(q => q.flat === currentUser.flat && q.status === "waiting");
-          const itemsHTML = myRequests.map(buildApprovalItem).join("") ||
+          const myRequests = queue.filter(
+            (q) => q.flat === currentUser.flat && q.status === "waiting",
+          );
+          const itemsHTML =
+            myRequests.map(buildApprovalItem).join("") ||
             `<p style="color:#3A5080;font-size:0.82rem;text-align:center;padding:16px">No pending requests.</p>`;
 
           // ── Overview notification card ──
-          const overviewCard = document.getElementById("residentOverviewApprovalCard");
-          const overviewList = document.getElementById("residentOverviewApprovalList");
+          const overviewCard = document.getElementById(
+            "residentOverviewApprovalCard",
+          );
+          const overviewList = document.getElementById(
+            "residentOverviewApprovalList",
+          );
           const badge = document.getElementById("residentOverviewBadge");
           if (overviewCard) {
             overviewCard.style.display = myRequests.length ? "block" : "none";
-            if (badge) badge.textContent = myRequests.length ? `${myRequests.length} pending` : "";
+            if (badge)
+              badge.textContent = myRequests.length
+                ? `${myRequests.length} pending`
+                : "";
           }
           if (overviewList) overviewList.innerHTML = itemsHTML;
 
@@ -3654,8 +3721,10 @@
           body: JSON.stringify({ decision }),
         });
         if (res?.success) {
-          showToast(decision === "approved" ? "✅ Entry approved" : "❌ Entry denied",
-                    decision === "approved" ? "ok" : "error");
+          showToast(
+            decision === "approved" ? "✅ Entry approved" : "❌ Entry denied",
+            decision === "approved" ? "ok" : "error",
+          );
         } else {
           showToast("Failed to update decision", "error");
         }
@@ -3917,7 +3986,9 @@
           showToast("Only guards can assign lockers", "error");
           return;
         }
-        const resident = prompt("Enter flat number for this delivery (e.g. A-101):");
+        const resident = prompt(
+          "Enter flat number for this delivery (e.g. A-101):",
+        );
         if (!resident) return;
         const data = await apiFetch(`/lockers/${id}/assign`, {
           method: "POST",
@@ -3925,7 +3996,10 @@
           body: JSON.stringify({ resident }),
         });
         if (data?.success) {
-          showToast(`✅ Locker ${id} assigned to flat ${resident} — Code: ${data.code}`, "ok");
+          showToast(
+            `✅ Locker ${id} assigned to flat ${resident} — Code: ${data.code}`,
+            "ok",
+          );
         } else {
           showToast(`Locker ${id} assigned to flat ${resident}`, "ok");
         }
@@ -4262,8 +4336,9 @@
       };
 
       function calcTrust(v) {
-        if (!v.ratings.length) return 40;
-        const avg = v.ratings.reduce((a, b) => a + b, 0) / v.ratings.length;
+        const ratings = Array.isArray(v.ratings) ? v.ratings : [];
+        if (!ratings.length) return 40;
+        const avg = ratings.reduce((a, b) => a + b, 0) / ratings.length;
         const base = (avg / 5) * 78;
         const vBonus = Math.min(v.visits / 4, 4) * 4;
         const verBonus = v.verified ? 6 : 0;
@@ -4339,18 +4414,44 @@
         }
         c.innerHTML = list
           .map(function (v) {
+            const ratings = Array.isArray(v.ratings) ? v.ratings : [];
+            const reviews = Array.isArray(v.reviews) ? v.reviews : [];
             const icon = VCAT_ICON[v.category] || "fa-store";
             const avCls = VCAT_CLS[v.category] || "va-other";
-            const avgR = v.ratings.length
+            const avgR = ratings.length
               ? (
-                  v.ratings.reduce(function (a, b) {
+                  ratings.reduce(function (a, b) {
                     return a + b;
-                  }, 0) / v.ratings.length
+                  }, 0) / ratings.length
                 ).toFixed(1)
               : "0.0";
             const filled = Math.round(parseFloat(avgR));
             const stars = "★".repeat(filled) + "☆".repeat(5 - filled);
             const sc = v.score;
+            const lastSeen = v.last_seen || v.lastSeen || "—";
+            const commentReviews = reviews.filter(function (r) {
+              return r.comment && String(r.comment).trim();
+            });
+            const commentsHtml = commentReviews
+              .slice(0, 10)
+              .map(function (r) {
+                const who = r.by_user ? " by " + r.by_user : "";
+                const when = r.created_at
+                  ? " on " + String(r.created_at).slice(0, 10)
+                  : "";
+                return (
+                  '<div style="margin-top:6px">💬 "' +
+                  String(r.comment) +
+                  '" <span style="color:#6078a0">(' +
+                  r.stars +
+                  "★" +
+                  who +
+                  when +
+                  ")</span></div>"
+                );
+              })
+              .join("");
+            const hasComments = commentReviews.length > 0;
             return (
               '<div class="vendor-card">' +
               '<div class="vendor-avatar ' +
@@ -4361,9 +4462,6 @@
               '<div class="vendor-info">' +
               '<div class="vendor-name">' +
               v.name +
-              (v.verified
-                ? ' <span style="font-size:.63rem;color:#2DBD76;margin-left:8px"><i class="fas fa-shield-alt"></i> Verified</span>'
-                : "") +
               "</div>" +
               '<div class="vendor-meta">' +
               "📞 " +
@@ -4371,14 +4469,14 @@
               " &nbsp;·&nbsp; 🏷 " +
               v.badge +
               " &nbsp;·&nbsp; 🗓 Last: " +
-              v.lastSeen +
+              lastSeen +
               "<br>" +
               '<span class="star-display">' +
               stars +
               "</span> " +
               avgR +
               "/5 &nbsp;·&nbsp; " +
-              v.ratings.length +
+              ratings.length +
               " reviews &nbsp;·&nbsp; 🔁 " +
               v.visits +
               " visits" +
@@ -4405,17 +4503,34 @@
               v.category +
               "</span>" +
               (v.verified
-                ? '<span class="vtag vtag-verified"><i class="fas fa-check-circle" style="margin-right:3px"></i>Approved</span>'
+                ? '<span class="vtag vtag-verified"><i class="fas fa-check-circle" style="margin-right:3px"></i>Verified</span>'
                 : '<span class="vtag vtag-unverified"><i class="fas fa-clock" style="margin-right:3px"></i>Unverified</span>') +
               '<span class="vtag vtag-visits"><i class="fas fa-history" style="margin-right:3px"></i>' +
               v.visits +
               " visits</span>" +
               "</div>" +
+              (hasComments
+                ? '<div id="vendor-comments-' +
+                  v.id +
+                  '" style="display:none;margin-top:10px;padding:10px 12px;background:rgba(79,158,255,0.06);border:1px solid rgba(79,158,255,0.15);border-radius:12px;font-size:.74rem;line-height:1.6;color:#b8c9e8">' +
+                  commentsHtml +
+                  "</div>"
+                : "") +
               "</div>" +
               '<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;flex-shrink:0">' +
               '<button class="btn btn-warning btn-sm" onclick="openVendorRate(\'' +
               v.id +
               '\')"><i class="fas fa-star"></i> Rate</button>' +
+              (hasComments
+                ? '<button class="btn btn-sm" style="background:rgba(79,158,255,0.12);color:#9fc8ff;border:1px solid rgba(79,158,255,0.28)" onclick="toggleVendorComments(\'' +
+                  v.id +
+                  '\', this)"><i class="fas fa-comments"></i> Read comments</button>'
+                : "") +
+              (role === "admin" && !v.verified
+                ? '<button class="btn btn-success btn-sm" onclick="verifyVendor(\'' +
+                  v.id +
+                  '\')"><i class="fas fa-check-circle"></i> Verify</button>'
+                : "") +
               (role === "admin"
                 ? '<button class="btn btn-danger btn-sm" onclick="removeVendor(\'' +
                   v.id +
@@ -4453,7 +4568,7 @@
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ name, phone, category }),
-            }).then(res => {
+            }).then((res) => {
               if (res?.success) {
                 showToast("Vendor " + name + " added");
               } else {
@@ -4475,6 +4590,30 @@
           showToast("Failed to remove vendor", "error");
         }
         renderVendors();
+      }
+
+      async function verifyVendor(id) {
+        const res = await apiFetch(`/vendors/${id}/verify`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ verified: true }),
+        });
+        if (res?.success) {
+          showToast("Vendor verified successfully");
+        } else {
+          showToast(res?.message || "Failed to verify vendor", "error");
+        }
+        renderVendors();
+      }
+
+      function toggleVendorComments(id, btn) {
+        const box = document.getElementById("vendor-comments-" + id);
+        if (!box || !btn) return;
+        const isOpen = box.style.display !== "none";
+        box.style.display = isOpen ? "none" : "block";
+        btn.innerHTML = isOpen
+          ? '<i class="fas fa-comments"></i> Read comments'
+          : '<i class="fas fa-times"></i> Hide comments';
       }
 
       var _rateVendorId = null;
@@ -4536,16 +4675,21 @@
               showToast("Please select a rating", "error");
               return;
             }
+            const comment = document
+              .getElementById("vendorRateComment")
+              .value.trim();
             apiFetch(`/vendors/${_rateVendorId}/rate`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ stars: _rateStars }),
-            }).then(res => {
+              body: JSON.stringify({ stars: _rateStars, comment }),
+            }).then((res) => {
               closeModal("vendorRateModal");
               if (res?.success) {
                 const v = res.vendor;
                 v.ratings = v.ratings || [];
-                showToast("Rating submitted — Trust score: " + calcTrust(v) + "/100");
+                showToast(
+                  "Rating submitted — Trust score: " + calcTrust(v) + "/100",
+                );
               } else {
                 showToast("Failed to submit rating", "error");
               }
@@ -4791,7 +4935,12 @@
 
       /* ── Resident marks locker as collected → releases it ── */
       async function residentCollectedLocker(id) {
-        if (!confirm(`Confirm you have collected your delivery from Locker ${id}?`)) return;
+        if (
+          !confirm(
+            `Confirm you have collected your delivery from Locker ${id}?`,
+          )
+        )
+          return;
         const data = await apiFetch(`/lockers/${id}/release`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -4810,16 +4959,20 @@
         if (role !== "resident") return;
         const data = await apiFetch("/lockers");
         if (!data?.success) return;
-        const myLockers = data.lockers.filter(l =>
-          l.status === "occupied" &&
-          l.resident &&
-          l.resident.trim().toUpperCase() === (currentUser.flat || "").trim().toUpperCase()
+        const myLockers = data.lockers.filter(
+          (l) =>
+            l.status === "occupied" &&
+            l.resident &&
+            l.resident.trim().toUpperCase() ===
+              (currentUser.flat || "").trim().toUpperCase(),
         );
         const card = document.getElementById("residentLockerNotifCard");
         const list = document.getElementById("residentLockerNotifList");
         if (!card || !list) return;
         card.style.display = myLockers.length ? "block" : "none";
-        list.innerHTML = myLockers.map(l => `
+        list.innerHTML = myLockers
+          .map(
+            (l) => `
           <div style="background:rgba(79,158,255,0.1);border:1px solid rgba(79,158,255,0.25);border-radius:14px;padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
             <div>
               <div style="font-weight:700;font-size:1rem;">🔒 Locker ${l.id}</div>
@@ -4832,7 +4985,9 @@
                 <i class="fas fa-check"></i> I've Collected It
               </button>
             </div>
-          </div>`).join("");
+          </div>`,
+          )
+          .join("");
       }
 
       /* ── Init ── */
@@ -4842,6 +4997,7 @@
       renderPendingApprovals();
       renderWalkinQueue();
       renderResidentLockerNotif();
+      renderVendors();
 
       // Poll every 10 seconds so guard/resident see updates without manual refresh
       setInterval(async () => {
@@ -4850,6 +5006,7 @@
         await renderPendingApprovals();
         await renderWalkinQueue();
         await renderResidentLockerNotif();
+        await renderVendors(); // keep vendor ratings/comments/verify status live
         await loadLockers(); // keep locker status live for all roles
       }, 10000);
     </script>

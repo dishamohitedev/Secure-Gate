@@ -145,6 +145,16 @@ def init_db():
                 notes     TEXT DEFAULT ''
             );
 
+            CREATE TABLE IF NOT EXISTS vendor_reviews (
+                id         TEXT PRIMARY KEY,
+                vendor_id  TEXT NOT NULL,
+                stars      INTEGER NOT NULL,
+                comment    TEXT DEFAULT '',
+                by_user    TEXT,
+                by_role    TEXT,
+                created_at TEXT NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS walkin_queue (
                 id         TEXT PRIMARY KEY,
                 name       TEXT NOT NULL,
@@ -617,11 +627,20 @@ def list_emergencies():
 def list_vendors():
     _, err = require()
     if err: return err
+    import json
     with get_db() as conn:
         rows = rows_to_list(conn.execute("SELECT * FROM vendors ORDER BY name").fetchall())
+        reviews = rows_to_list(conn.execute(
+            "SELECT vendor_id, stars, comment, by_user, by_role, created_at FROM vendor_reviews ORDER BY created_at DESC"
+        ).fetchall())
+
+    reviews_by_vendor = {}
+    for r in reviews:
+        reviews_by_vendor.setdefault(r["vendor_id"], []).append(r)
+
     for v in rows:
-        import json
         v["ratings"] = json.loads(v["ratings"] or "[]")
+        v["reviews"] = reviews_by_vendor.get(v["id"], [])
     return jsonify(success=True, vendors=rows)
 
 @app.route("/api/vendors", methods=["POST"])
@@ -641,7 +660,8 @@ def add_vendor():
     vid = f"vnd{secrets.token_hex(4)}"
     with get_db() as conn:
         count = conn.execute("SELECT COUNT(*) FROM vendors").fetchone()[0]
-        badge = f"VND-{datetime.now().year}-{str(count+1).zfill(3)}"
+        if not badge:
+            badge = f"VND-{str(count+1).zfill(3)}"
         conn.execute(
             "INSERT INTO vendors (id,name,phone,category,badge,verified,visits,ratings,last_seen,notes) VALUES (?,?,?,?,?,?,?,?,?,?)",
             (vid, name, phone, category, badge, 0, 0, "[]", "—", ""))
@@ -657,13 +677,27 @@ def remove_vendor(vid):
 
 @app.route("/api/vendors/<vid>/rate", methods=["POST"])
 def rate_vendor(vid):
-    _, err = require()
+    user, err = require()
     if err: return err
     import json
     d = request.get_json() or {}
     stars = int(d.get("stars", 0))
+    comment = d.get("comment", "").strip()
     if not 1 <= stars <= 5:
         return jsonify(success=False, message="Stars must be 1-5"), 400
+    if len(comment) > 500:
+        return jsonify(success=False, message="Comment is too long (max 500 chars)"), 400
+
+    review = dict(
+        id=f"vr{secrets.token_hex(5)}",
+        vendor_id=vid,
+        stars=stars,
+        comment=comment,
+        by_user=user.get("username"),
+        by_role=user.get("role"),
+        created_at=now_iso()
+    )
+
     with get_db() as conn:
         row = row_to_dict(conn.execute("SELECT * FROM vendors WHERE id=?", (vid,)).fetchone())
         if not row:
@@ -674,8 +708,17 @@ def rate_vendor(vid):
         conn.execute(
             "UPDATE vendors SET ratings=?, visits=visits+1, last_seen=? WHERE id=?",
             (json.dumps(ratings), today, vid))
+        conn.execute(
+            "INSERT INTO vendor_reviews (id,vendor_id,stars,comment,by_user,by_role,created_at) VALUES (?,?,?,?,?,?,?)",
+            (review["id"], vid, stars, comment, review["by_user"], review["by_role"], review["created_at"]))
+
         row = row_to_dict(conn.execute("SELECT * FROM vendors WHERE id=?", (vid,)).fetchone())
+        review_rows = rows_to_list(conn.execute(
+            "SELECT vendor_id, stars, comment, by_user, by_role, created_at FROM vendor_reviews WHERE vendor_id=? ORDER BY created_at DESC",
+            (vid,)).fetchall())
+
     row["ratings"] = ratings
+    row["reviews"] = review_rows
     return jsonify(success=True, vendor=row)
 
 @app.route("/api/vendors/<vid>/verify", methods=["PATCH"])
