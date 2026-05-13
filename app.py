@@ -131,6 +131,18 @@ def init_db():
                 role         TEXT,
                 time         TEXT
             );
+
+            CREATE TABLE IF NOT EXISTS walkin_queue (
+                id         TEXT PRIMARY KEY,
+                name       TEXT NOT NULL,
+                phone      TEXT NOT NULL,
+                flat       TEXT NOT NULL,
+                purpose    TEXT,
+                status     TEXT DEFAULT 'waiting',
+                time       TEXT NOT NULL,
+                added_by   TEXT,
+                visitor_id TEXT
+            );
         """)
 
         # Seed default users if table is empty
@@ -582,6 +594,78 @@ def list_emergencies():
             rows = rows_to_list(conn.execute(
                 "SELECT * FROM emergencies ORDER BY time DESC LIMIT 50").fetchall())
     return jsonify(success=True, emergencies=rows)
+
+
+# ─────────────────────────────────────────────────────────
+# WALK-IN QUEUE
+# ─────────────────────────────────────────────────────────
+
+@app.route("/api/walkin-queue", methods=["GET"])
+def list_walkin_queue():
+    user, err = require()
+    if err: return err
+    with get_db() as conn:
+        if user["role"] == "resident":
+            rows = rows_to_list(conn.execute(
+                "SELECT * FROM walkin_queue WHERE flat=? AND status='waiting' ORDER BY time DESC",
+                (user.get("flat",""),)).fetchall())
+        else:
+            rows = rows_to_list(conn.execute(
+                "SELECT * FROM walkin_queue ORDER BY time DESC LIMIT 50").fetchall())
+    return jsonify(success=True, queue=rows)
+
+@app.route("/api/walkin-queue", methods=["POST"])
+def add_walkin_request():
+    user, err = require(["guard","admin"])
+    if err: return err
+    d = request.get_json() or {}
+    name, phone, flat, purpose = (d.get(k,"").strip() for k in ("name","phone","flat","purpose"))
+    if not all([name,phone,flat,purpose]):
+        return jsonify(success=False, message="All fields are required"), 400
+    if not re.fullmatch(r"\d{10}", phone):
+        return jsonify(success=False, message="Phone must be 10 digits"), 400
+    if is_blacklisted(phone):
+        return jsonify(success=False, message=f"⛔ Phone {phone} is BLACKLISTED. Entry denied."), 403
+    wid = f"wq{secrets.token_hex(4)}"
+    t = now_iso()
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO walkin_queue VALUES (?,?,?,?,?,?,?,?,?)",
+            (wid, name, phone, flat, purpose, "waiting", t, user["username"], None))
+    return jsonify(success=True, id=wid, name=name, phone=phone, flat=flat, purpose=purpose,
+                   status="waiting", time=t)
+
+@app.route("/api/walkin-queue/<wid>/decide", methods=["PATCH"])
+def decide_walkin(wid):
+    user, err = require(["resident","admin"])
+    if err: return err
+    decision = (request.get_json() or {}).get("decision","")  # "approved" or "denied"
+    if decision not in ("approved","denied"):
+        return jsonify(success=False, message="Invalid decision"), 400
+    with get_db() as conn:
+        conn.execute("UPDATE walkin_queue SET status=? WHERE id=?", (decision, wid))
+    return jsonify(success=True, status=decision)
+
+@app.route("/api/walkin-queue/<wid>/grant", methods=["POST"])
+def grant_walkin_entry(wid):
+    user, err = require(["guard","admin"])
+    if err: return err
+    with get_db() as conn:
+        row = row_to_dict(conn.execute(
+            "SELECT * FROM walkin_queue WHERE id=?", (wid,)).fetchone())
+        if not row:
+            return jsonify(success=False, message="Request not found"), 404
+        # Create visitor record
+        otp = gen_otp()
+        vid = f"v{secrets.token_hex(4)}"
+        t = now_iso()
+        conn.execute(
+            "INSERT INTO visitors VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (vid, row["name"], row["phone"], row["flat"], row["purpose"],
+             t, None, None, "active", otp, user["username"]))
+        conn.execute(
+            "UPDATE walkin_queue SET status='entered', visitor_id=? WHERE id=?", (vid, wid))
+    return jsonify(success=True, visitor_id=vid, otp=otp)
 
 
 # ─────────────────────────────────────────────────────────
