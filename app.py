@@ -132,6 +132,19 @@ def init_db():
                 time         TEXT
             );
 
+            CREATE TABLE IF NOT EXISTS vendors (
+                id        TEXT PRIMARY KEY,
+                name      TEXT NOT NULL,
+                phone     TEXT NOT NULL,
+                category  TEXT,
+                badge     TEXT,
+                verified  INTEGER DEFAULT 0,
+                visits    INTEGER DEFAULT 0,
+                ratings   TEXT DEFAULT '[]',
+                last_seen TEXT DEFAULT '—',
+                notes     TEXT DEFAULT ''
+            );
+
             CREATE TABLE IF NOT EXISTS walkin_queue (
                 id         TEXT PRIMARY KEY,
                 name       TEXT NOT NULL,
@@ -594,6 +607,85 @@ def list_emergencies():
             rows = rows_to_list(conn.execute(
                 "SELECT * FROM emergencies ORDER BY time DESC LIMIT 50").fetchall())
     return jsonify(success=True, emergencies=rows)
+
+
+# ─────────────────────────────────────────────────────────
+# VENDORS
+# ─────────────────────────────────────────────────────────
+
+@app.route("/api/vendors")
+def list_vendors():
+    _, err = require()
+    if err: return err
+    with get_db() as conn:
+        rows = rows_to_list(conn.execute("SELECT * FROM vendors ORDER BY name").fetchall())
+    for v in rows:
+        import json
+        v["ratings"] = json.loads(v["ratings"] or "[]")
+    return jsonify(success=True, vendors=rows)
+
+@app.route("/api/vendors", methods=["POST"])
+def add_vendor():
+    user, err = require(["guard","admin"])
+    if err: return err
+    import json
+    d = request.get_json() or {}
+    name     = d.get("name","").strip()
+    phone    = d.get("phone","").strip()
+    category = d.get("category","").strip()
+    badge    = d.get("badge","").strip()
+    if not all([name, phone, category]):
+        return jsonify(success=False, message="Name, phone and category are required"), 400
+    if not re.fullmatch(r"\d{10}", phone):
+        return jsonify(success=False, message="Phone must be 10 digits"), 400
+    vid = f"vnd{secrets.token_hex(4)}"
+    with get_db() as conn:
+        count = conn.execute("SELECT COUNT(*) FROM vendors").fetchone()[0]
+        badge = f"VND-{datetime.now().year}-{str(count+1).zfill(3)}"
+        conn.execute(
+            "INSERT INTO vendors (id,name,phone,category,badge,verified,visits,ratings,last_seen,notes) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (vid, name, phone, category, badge, 0, 0, "[]", "—", ""))
+    return jsonify(success=True, id=vid, name=name)
+
+@app.route("/api/vendors/<vid>", methods=["DELETE"])
+def remove_vendor(vid):
+    _, err = require(["guard","admin"])
+    if err: return err
+    with get_db() as conn:
+        conn.execute("DELETE FROM vendors WHERE id=?", (vid,))
+    return jsonify(success=True)
+
+@app.route("/api/vendors/<vid>/rate", methods=["POST"])
+def rate_vendor(vid):
+    _, err = require()
+    if err: return err
+    import json
+    d = request.get_json() or {}
+    stars = int(d.get("stars", 0))
+    if not 1 <= stars <= 5:
+        return jsonify(success=False, message="Stars must be 1-5"), 400
+    with get_db() as conn:
+        row = row_to_dict(conn.execute("SELECT * FROM vendors WHERE id=?", (vid,)).fetchone())
+        if not row:
+            return jsonify(success=False, message="Vendor not found"), 404
+        ratings = json.loads(row["ratings"] or "[]")
+        ratings.append(stars)
+        today = datetime.now().strftime("%Y-%m-%d")
+        conn.execute(
+            "UPDATE vendors SET ratings=?, visits=visits+1, last_seen=? WHERE id=?",
+            (json.dumps(ratings), today, vid))
+        row = row_to_dict(conn.execute("SELECT * FROM vendors WHERE id=?", (vid,)).fetchone())
+    row["ratings"] = ratings
+    return jsonify(success=True, vendor=row)
+
+@app.route("/api/vendors/<vid>/verify", methods=["PATCH"])
+def verify_vendor(vid):
+    _, err = require(["admin"])
+    if err: return err
+    verified = (request.get_json() or {}).get("verified", True)
+    with get_db() as conn:
+        conn.execute("UPDATE vendors SET verified=? WHERE id=?", (1 if verified else 0, vid))
+    return jsonify(success=True)
 
 
 # ─────────────────────────────────────────────────────────
