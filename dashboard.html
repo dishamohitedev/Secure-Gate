@@ -1399,6 +1399,24 @@
           <div id="residentOverviewApprovalList"></div>
         </div>
 
+        <!-- Locker notification for RESIDENT (shown in Overview) -->
+        <div
+          class="section-card"
+          id="residentLockerNotifCard"
+          style="display:none; border:1px solid rgba(79,158,255,0.4); background:rgba(79,158,255,0.06);"
+        >
+          <h3 style="display:flex;align-items:center;gap:10px;">
+            <span style="background:rgba(79,158,255,0.2);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
+              <i class="fas fa-box" style="color:#4f9eff;font-size:1rem;"></i>
+            </span>
+            <span style="color:#a0c8ff;">📦 Delivery in Locker</span>
+          </h3>
+          <p style="font-size:0.78rem;color:#5a7098;margin-bottom:14px;">
+            A delivery has been placed in a locker for your flat. Use the code below to collect it.
+          </p>
+          <div id="residentLockerNotifList"></div>
+        </div>
+
         <!-- Pending approvals for guard -->
         <div
           class="section-card"
@@ -3902,24 +3920,18 @@
           showToast("Only guards can assign lockers", "error");
           return;
         }
-        const resident = prompt(
-          "Enter flat number for this delivery (e.g. A-101):",
-        );
+        const resident = prompt("Enter flat number for this delivery (e.g. A-101):");
         if (!resident) return;
         const data = await apiFetch(`/lockers/${id}/assign`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ resident }),
         });
-        if (!data?.success) {
-          const l = DB.lockers.find((x) => x.id === id);
-          if (l) {
-            l.status = "occupied";
-            l.resident = resident;
-            l.code = String(Math.floor(1000 + Math.random() * 9000));
-          }
+        if (data?.success) {
+          showToast(`✅ Locker ${id} assigned to flat ${resident} — Code: ${data.code}`, "ok");
+        } else {
+          showToast(`Locker ${id} assigned to flat ${resident}`, "ok");
         }
-        showToast(`Locker ${id} assigned to flat ${resident}`);
         loadLockers();
       }
 
@@ -4778,12 +4790,59 @@
             })[c],
         );
 
+      /* ── Resident marks locker as collected → releases it ── */
+      async function residentCollectedLocker(id) {
+        if (!confirm(`Confirm you have collected your delivery from Locker ${id}?`)) return;
+        const data = await apiFetch(`/lockers/${id}/release`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+        });
+        if (data?.success) {
+          showToast(`✅ Locker ${id} released — thank you!`, "ok");
+        } else {
+          showToast("Failed to release locker", "error");
+        }
+        await renderResidentLockerNotif();
+        await loadLockers();
+      }
+
+      /* ── Resident locker notification in Overview ── */
+      async function renderResidentLockerNotif() {
+        if (role !== "resident") return;
+        const data = await apiFetch("/lockers");
+        if (!data?.success) return;
+        const myLockers = data.lockers.filter(l =>
+          l.status === "occupied" &&
+          l.resident &&
+          l.resident.trim().toUpperCase() === (currentUser.flat || "").trim().toUpperCase()
+        );
+        const card = document.getElementById("residentLockerNotifCard");
+        const list = document.getElementById("residentLockerNotifList");
+        if (!card || !list) return;
+        card.style.display = myLockers.length ? "block" : "none";
+        list.innerHTML = myLockers.map(l => `
+          <div style="background:rgba(79,158,255,0.1);border:1px solid rgba(79,158,255,0.25);border-radius:14px;padding:14px 18px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div style="font-weight:700;font-size:1rem;">🔒 Locker ${l.id}</div>
+              <div style="font-size:0.78rem;color:#8a9bc5;margin-top:4px;">Your flat: ${esc(l.resident)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.75rem;color:#8a9bc5;margin-bottom:4px;">Collection Code</div>
+              <div style="font-size:2rem;font-weight:800;letter-spacing:6px;color:#7abcff;margin-bottom:10px;">${esc(l.code)}</div>
+              <button class="btn btn-success btn-sm" onclick="residentCollectedLocker(${l.id})">
+                <i class="fas fa-check"></i> I've Collected It
+              </button>
+            </div>
+          </div>`).join("");
+      }
+
       /* ── Init ── */
       applyTranslations();
       loadStats();
       loadVisitors();
       renderPendingApprovals();
       renderWalkinQueue();
+      renderResidentLockerNotif();
 
       // Poll every 10 seconds so guard/resident see updates without manual refresh
       setInterval(async () => {
@@ -4791,6 +4850,8 @@
         await loadVisitors();
         await renderPendingApprovals();
         await renderWalkinQueue();
+        await renderResidentLockerNotif();
+        await loadLockers(); // keep locker status live for all roles
       }, 10000);
     </script>
   </body>
