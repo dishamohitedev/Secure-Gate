@@ -128,6 +128,8 @@ def init_db():
                 type         TEXT,
                 description  TEXT,
                 triggered_by TEXT,
+                triggered_name TEXT,
+                triggered_flat TEXT,
                 role         TEXT,
                 time         TEXT
             );
@@ -184,6 +186,19 @@ def init_db():
                 visitor_id TEXT
             );
         """)
+        # Ensure older databases get new emergency columns if missing
+        cur = conn.execute("PRAGMA table_info(emergencies)").fetchall()
+        cols = {r[1] for r in cur}
+        if "triggered_name" not in cols:
+            try:
+                conn.execute("ALTER TABLE emergencies ADD COLUMN triggered_name TEXT")
+            except Exception:
+                pass
+        if "triggered_flat" not in cols:
+            try:
+                conn.execute("ALTER TABLE emergencies ADD COLUMN triggered_flat TEXT")
+            except Exception:
+                pass
 
         # Seed default users if table is empty
         cur = conn.execute("SELECT COUNT(*) FROM users")
@@ -723,19 +738,25 @@ def emergency():
     user, err = require()
     if err: return err
     d  = request.get_json() or {}
-    em = dict(id=f"em{secrets.token_hex(4)}",
-              type=d.get("type","other"),
-              description=d.get("description","(no description)"),
-              triggered_by=user["username"], role=user["role"],
-              time=now_iso())
+    # prefer session user for username/role; optionally accept display name/flat from client
+    em = dict(
+        id=f"em{secrets.token_hex(4)}",
+        type=d.get("type","other"),
+        description=d.get("description","(no description)"),
+        triggered_by=user.get("username"),
+        triggered_name=(d.get("triggered_name") or user.get("name")),
+        triggered_flat=(d.get("triggered_flat") or user.get("flat","")),
+        role=user.get("role"),
+        time=now_iso(),
+    )
     if FIREBASE:
         db.collection("emergencies").document(em["id"]).set(em)
     else:
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO emergencies VALUES (?,?,?,?,?,?)",
+                "INSERT INTO emergencies (id,type,description,triggered_by,triggered_name,triggered_flat,role,time) VALUES (?,?,?,?,?,?,?,?)",
                 (em["id"], em["type"], em["description"],
-                 em["triggered_by"], em["role"], em["time"]))
+                 em["triggered_by"], em.get("triggered_name"), em.get("triggered_flat"), em["role"], em["time"]))
 
     print(f"\n{'='*48}")
     print(f"  🚨  EMERGENCY  —  {em['type'].upper()}")
@@ -747,17 +768,50 @@ def emergency():
 
 @app.route("/api/emergencies")
 def list_emergencies():
-    _, err = require(["admin"])
+    # allow any authenticated user to view recent emergencies
+    user, err = require()
     if err: return err
+
     if FIREBASE:
-        rows = [{"id":d.id,**d.to_dict()} for d in
+        rows = [{"id":d.id, **d.to_dict()} for d in
                 db.collection("emergencies")
                   .order_by("time", direction="DESCENDING").limit(50).stream()]
     else:
         with get_db() as conn:
             rows = rows_to_list(conn.execute(
                 "SELECT * FROM emergencies ORDER BY time DESC LIMIT 50").fetchall())
-    return jsonify(success=True, emergencies=rows)
+
+    # enrich each emergency with triggerer's display name and flat (if available)
+    enriched = []
+    for r in rows:
+        # prefer stored triggered_name/flat if available, else lookup user
+        tname = r.get("triggered_name")
+        tflat = r.get("triggered_flat")
+        if not tname:
+            try:
+                trigger = get_user(r.get("triggered_by"))
+                tname = trigger.get("name") if trigger else r.get("triggered_by")
+                tflat = (trigger.get("flat") if trigger else "") or tflat or ""
+            except Exception:
+                tname = r.get("triggered_by")
+                tflat = tflat or ""
+        enriched.append({**r, "triggered_name": tname or r.get("triggered_by"), "triggered_flat": tflat or ""})
+    return jsonify(success=True, emergencies=enriched)
+
+
+@app.route("/api/emergencies/<eid>", methods=["DELETE"])
+def delete_emergency(eid):
+    user, err = require(["admin"])
+    if err: return err
+    if FIREBASE:
+        try:
+            db.collection("emergencies").document(eid).delete()
+        except Exception:
+            pass
+    else:
+        with get_db() as conn:
+            conn.execute("DELETE FROM emergencies WHERE id=?", (eid,))
+    return jsonify(success=True)
 
 
 # ─────────────────────────────────────────────────────────

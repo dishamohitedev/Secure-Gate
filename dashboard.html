@@ -3275,6 +3275,30 @@
           aCount = alerts.length;
         }
 
+        // Fetch real-time emergencies for guard/admin and show them as critical alerts
+        let ems = [];
+        // Fetch recent emergencies for all authenticated users
+        try {
+          const eResp = await apiFetch("/emergencies");
+          if (eResp && eResp.success && Array.isArray(eResp.emergencies)) {
+            ems = eResp.emergencies.map((e) => ({
+              type: `EMERGENCY_${(e.type || "other").toUpperCase()}`,
+              severity: "critical",
+              // include triggerer's display name and flat when available
+              message: `${e.triggered_name || e.triggered_by}${e.triggered_flat ? " (" + e.triggered_flat + ")" : ""}: ${e.description || "(no description)"}`,
+              em_id: e.id || e.id,
+              isEmergency: true,
+            }));
+          }
+        } catch (e) {
+          /* ignore fetch errors — offline mode will use local DB */
+        }
+
+        if (ems.length) {
+          alerts = [...ems, ...alerts];
+          aCount += ems.length;
+        }
+
         document.getElementById("statToday").textContent = today;
         document.getElementById("statActive").textContent = active;
         document.getElementById("statAlerts").textContent = aCount;
@@ -3496,6 +3520,10 @@
             } catch (e) {
               actionBtn = "";
             }
+            // admin can delete emergency alerts
+            if (role === "admin" && a.isEmergency && a.em_id) {
+              actionBtn += `<div style="margin-top:6px"><button class="btn btn-sm btn-danger" onclick="deleteEmergency('${a.em_id}')">Delete</button></div>`;
+            }
             return ` <div class="alert-item alert-${a.severity || "high"}">
     <i class="${ICONS[a.severity] || ICONS.high}" style="color:${COLORS[a.severity] || COLORS.high};font-size:1.1rem;margin-top:2px"></i>
     <div><div class="alert-title">${title}</div><div class="alert-sub">${esc(a.message)}</div>${actionBtn}</div>
@@ -3553,6 +3581,23 @@
           await loadStats();
         } else {
           showToast((resp && resp.message) || "Failed to confirm", "error");
+        }
+      }
+
+      async function deleteEmergency(eid) {
+        if (!eid) return;
+        const ok = confirm(
+          "Delete this emergency alert? This cannot be undone.",
+        );
+        if (!ok) return;
+        const resp = await apiFetch(`/emergencies/${eid}`, {
+          method: "DELETE",
+        });
+        if (resp && resp.success) {
+          showToast("Emergency alert deleted", "ok");
+          await loadStats();
+        } else {
+          showToast("Failed to delete alert", "error");
         }
       }
 
@@ -4333,6 +4378,8 @@
             type,
             description: desc || "(no description)",
             triggered_by: currentUser.username,
+            triggered_name: currentUser.name || currentUser.username,
+            triggered_flat: currentUser.flat || "",
             role,
             time: new Date().toISOString(),
           };
