@@ -261,6 +261,18 @@ def gen_otp():
 def now_iso():
     return datetime.now().isoformat()
 
+def parse_expected_datetime(date_text, time_text):
+    date_text = (date_text or "").strip()
+    time_text = (time_text or "").strip()
+    if not date_text or not time_text:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(f"{date_text} {time_text}", fmt)
+        except ValueError:
+            pass
+    return None
+
 def require(roles=None):
     """Returns (user_dict, None) or (None, error_response)."""
     u = session.get("user")
@@ -477,14 +489,22 @@ def add_visitor():
                entry_time=now_iso(), left_flat_time=None, exit_time=None,
                status="active", otp=otp, added_by=user["username"])
 
+    pre_reg_id = (d.get("pre_reg_id") or "").strip()
+
     if FIREBASE:
         db.collection("visitors").document(vid).set(vis)
+        if pre_reg_id:
+            db.collection("pre_registered").document(pre_reg_id).update({"status": "used"})
     else:
         with get_db() as conn:
             conn.execute(
                 "INSERT INTO visitors VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (vid, name, phone, flat, purpose, vis["entry_time"],
                  None, None, "active", otp, user["username"]))
+            if pre_reg_id:
+                conn.execute(
+                    "UPDATE pre_registered SET status='used' WHERE id=?",
+                    (pre_reg_id,))
     return jsonify(success=True, visitor=vis, otp=otp)
 
 @app.route("/api/visitors/<vid>/left-flat", methods=["PATCH"])
@@ -565,7 +585,11 @@ def verify_pre():
                 (otp,)).fetchall())
     if not matches:
         return jsonify(success=False, message="Invalid or already used OTP"), 404
-    return jsonify(success=True, pre_registered=matches[0])
+    pre = matches[0]
+    expected_dt = parse_expected_datetime(pre.get("date"), pre.get("time"))
+    if expected_dt and datetime.now() > expected_dt:
+        return jsonify(success=False, message="OTP expired. Expected visitor did not arrive in time."), 410
+    return jsonify(success=True, pre_registered=pre)
 
 
 # ─────────────────────────────────────────────────────────

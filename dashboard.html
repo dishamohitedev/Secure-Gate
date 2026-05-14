@@ -1612,12 +1612,6 @@
                 <i class="fas fa-shield-alt"></i>
                 <span data-t="verifyBtn">Verify OTP</span>
               </button>
-              <button
-                class="btn btn-warning"
-                onclick="openModal('qrScanModal')"
-              >
-                <i class="fas fa-qrcode"></i> Scan QR
-              </button>
             </div>
           </div>
           <div id="otpVerifyResult"></div>
@@ -1735,7 +1729,7 @@
             </div>
           </div>
           <button class="btn btn-primary" id="preRegisterBtn">
-            <i class="fas fa-qrcode"></i> Generate OTP &amp; Pre-Register
+            <i class="fas fa-key"></i> Generate OTP &amp; Pre-Register
           </button>
           <div
             class="otp-box"
@@ -2385,104 +2379,20 @@
       </div>
     </div>
 
-    <!-- ════════════ QR SCAN MODAL ════════════ -->
-    <div class="modal-overlay" id="qrScanModal">
+    <!-- ════════════ PRE-REG OTP MODAL ════════════ -->
+    <div class="modal-overlay" id="preRegModal">
       <div class="modal-box blue-border">
         <div class="modal-title">
-          <i class="fas fa-qrcode" style="color: #4f9eff"></i> QR Pre-Approval
-          Scanner
+          <i class="fas fa-shield-alt" style="color: #4f9eff"></i>
+          Pre-Registered Visitor
         </div>
         <p class="modal-sub">
-          Scan visitor's QR code or enter OTP manually to verify and grant
-          entry.
-        </p>
-        <div
-          style="
-            width: 100%;
-            border-radius: 16px;
-            overflow: hidden;
-            background: #050810;
-            min-height: 200px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            margin-bottom: 14px;
-          "
-        >
-          <div
-            id="qrScannerUI"
-            style="
-              display: flex;
-              flex-direction: column;
-              align-items: center;
-              justify-content: center;
-              gap: 12px;
-              padding: 30px;
-            "
-          >
-            <i
-              class="fas fa-qrcode"
-              style="font-size: 3rem; color: #4f9eff; opacity: 0.4"
-            ></i>
-            <p style="font-size: 0.8rem; color: #5a7098; text-align: center">
-              Camera activates when you tap Scan
-            </p>
-            <button class="btn btn-primary" id="startQrScanBtn">
-              <i class="fas fa-camera"></i> Start Camera Scan
-            </button>
-          </div>
-          <div
-            id="qrVideoWrap"
-            style="display: none; width: 100%; position: relative"
-          >
-            <video
-              id="qrVideo"
-              style="width: 100%; border-radius: 12px; display: block"
-              autoplay
-              playsinline
-              muted
-            ></video>
-            <canvas id="qrCanvas" style="display: none"></canvas>
-            <div
-              style="
-                position: absolute;
-                inset: 0;
-                pointer-events: none;
-                border-radius: 12px;
-                box-shadow: inset 0 0 0 2px rgba(79, 158, 255, 0.4);
-              "
-            ></div>
-            <div
-              style="
-                position: absolute;
-                top: 50%;
-                left: 50%;
-                transform: translate(-50%, -50%);
-                width: 140px;
-                height: 140px;
-                border: 3px solid #4f9eff;
-                border-radius: 14px;
-                pointer-events: none;
-                animation: blink 1.5s infinite;
-              "
-            ></div>
-          </div>
-        </div>
-        <p
-          style="
-            font-size: 0.72rem;
-            color: #4a6090;
-            text-align: center;
-            margin-bottom: 10px;
-          "
-        >
-          — or enter OTP manually —
+          Enter the OTP manually to verify and grant entry.
         </p>
         <div style="display: flex; gap: 10px">
           <input
             type="text"
-            id="qrManualOtp"
+            id="preRegOtpInput"
             placeholder="6-digit OTP"
             maxlength="6"
             style="
@@ -2497,11 +2407,11 @@
               outline: none;
             "
           />
-          <button class="btn btn-primary" id="qrManualVerifyBtn">
+          <button class="btn btn-primary" id="preRegVerifyBtn">
             <i class="fas fa-shield-alt"></i> Verify
           </button>
         </div>
-        <div id="qrResultBox" style="margin-top: 12px"></div>
+        <div id="preRegResultBox" style="margin-top: 12px"></div>
         <div class="modal-actions" style="margin-top: 10px">
           <button
             class="btn"
@@ -2511,7 +2421,7 @@
               border: 1px solid rgba(255, 255, 255, 0.1);
               width: 100%;
             "
-            onclick="closeQrModal()"
+            onclick="closePreRegModal()"
           >
             Close
           </button>
@@ -3855,6 +3765,13 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ otp: entered }),
           });
+          if (data && !data.success) {
+            res.innerHTML = `<div class="alert-item alert-critical" style="margin-top:10px">
+      <i class="fas fa-ban" style="color:#FF5050"></i>
+      <div><div class="alert-title">Invalid OTP</div><div class="alert-sub">${esc(data.message || "No matching pre-registration found. Entry denied.")}</div></div>
+    </div>`;
+            return;
+          }
           const preMatch = data?.success
             ? data.pre_registered
             : DB.preReg.find(
@@ -3884,6 +3801,7 @@
                 exit_time: null,
                 status: "active",
                 approved: true,
+                pre_reg_id: preMatch.id,
               };
               DB.visitors.push(vis);
               await apiFetch("/visitors", {
@@ -3983,18 +3901,28 @@
             (p) => `
     <div class="visitor-card">
       <div class="vc-info">
-        <div class="vc-name">${esc(p.name)} <span class="badge ${p.status === "used" ? "badge-green" : "badge-blue"}" style="font-size:.62rem;margin-left:6px">${p.status === "used" ? "Entered" : "Pending"}</span></div>
+        <div class="vc-name">${esc(p.name)} <span class="badge ${p.status === "used" ? "badge-green" : isPreRegExpired(p) ? "badge-red" : "badge-blue"}" style="font-size:.62rem;margin-left:6px">${p.status === "used" ? "Entered" : isPreRegExpired(p) ? "Expired" : "Pending"}</span></div>
         <div class="vc-meta">📞 ${esc(p.phone)} &nbsp;·&nbsp; 📍 ${esc(p.flat)} &nbsp;·&nbsp; 🗓 ${p.date} ${p.time}</div>
         <div class="vc-meta">Purpose: ${esc(p.purpose)}</div>
         ${
-          p.status !== "used"
-            ? `<div class="vc-otp">${p.otp}</div><div style="font-size:.68rem;color:#4A6090">Share this OTP with your visitor</div>`
-            : `<div style="font-size:.72rem;color:#2DBD76;margin-top:4px"><i class="fas fa-check-circle"></i> Visitor allowed entry</div>`
+          p.status === "used"
+            ? `<div style="font-size:.72rem;color:#2DBD76;margin-top:4px"><i class="fas fa-check-circle"></i> Visitor allowed entry</div>`
+            : isPreRegExpired(p)
+              ? `<div style="font-size:.72rem;color:#FF7070;margin-top:4px"><i class="fas fa-clock"></i> OTP expired — create a new pre-registration if the visitor did not arrive in time</div>`
+              : `<div class="vc-otp">${p.otp}</div><div style="font-size:.68rem;color:#4A6090">Share this OTP with your visitor</div>`
         }
       </div>
     </div>`,
           )
           .join("");
+      }
+
+      function isPreRegExpired(p) {
+        if (!p || p.status === "used") return false;
+        if (!p.date || !p.time) return false;
+        var expected = new Date(p.date + "T" + p.time);
+        if (isNaN(expected.getTime())) return false;
+        return new Date() > expected;
       }
 
       /* ── Mark left flat (resident modal) ── */
@@ -4786,84 +4714,38 @@
             });
           });
 
-      /* ══════════════════════════════════════════════════════
-   QR SCANNER
-══════════════════════════════════════════════════════ */
-      var _qrStream = null;
-      var _qrTimer = null;
-
-      function closeQrModal() {
-        stopQrScan();
-        closeModal("qrScanModal");
-        document.getElementById("qrResultBox").innerHTML = "";
-        document.getElementById("qrManualOtp").value = "";
+      function closePreRegModal() {
+        closeModal("preRegModal");
+        document.getElementById("preRegResultBox").innerHTML = "";
+        document.getElementById("preRegOtpInput").value = "";
       }
 
-      function stopQrScan() {
-        if (_qrStream) {
-          _qrStream.getTracks().forEach(function (t) {
-            t.stop();
-          });
-          _qrStream = null;
-        }
-        clearInterval(_qrTimer);
-        document.getElementById("qrVideoWrap").style.display = "none";
-        document.getElementById("qrScannerUI").style.display = "flex";
-      }
-
-      document.getElementById("startQrScanBtn") &&
-        document
-          .getElementById("startQrScanBtn")
-          .addEventListener("click", async function () {
-            try {
-              _qrStream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: "environment" },
-              });
-              var video = document.getElementById("qrVideo");
-              video.srcObject = _qrStream;
-              await video.play();
-              document.getElementById("qrScannerUI").style.display = "none";
-              document.getElementById("qrVideoWrap").style.display = "block";
-              var canvas = document.getElementById("qrCanvas");
-              var ctx = canvas.getContext("2d");
-              _qrTimer = setInterval(function () {
-                if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-                ctx.drawImage(video, 0, 0);
-                if ("BarcodeDetector" in window) {
-                  var bd = new BarcodeDetector({ formats: ["qr_code"] });
-                  bd.detect(canvas)
-                    .then(function (codes) {
-                      if (codes.length > 0) {
-                        stopQrScan();
-                        processQrOtp(codes[0].rawValue);
-                      }
-                    })
-                    .catch(function () {});
-                } else {
-                  clearInterval(_qrTimer);
-                  stopQrScan();
-                  document.getElementById("qrResultBox").innerHTML =
-                    '<div class="alert-item alert-medium" style="margin-top:8px"><i class="fas fa-info-circle" style="color:#FFD050"></i><div><div class="alert-title">QR scanning not supported</div><div class="alert-sub">Use the manual OTP field below.</div></div></div>';
-                }
-              }, 400);
-            } catch (e) {
-              document.getElementById("qrResultBox").innerHTML =
-                '<div class="alert-item alert-critical" style="margin-top:8px"><i class="fas fa-ban" style="color:#FF5050"></i><div><div class="alert-title">Camera access denied</div><div class="alert-sub">Please use the manual OTP field below.</div></div></div>';
-            }
-          });
-
-      function processQrOtp(raw) {
+      async function processPreRegOtp(raw) {
         var otp = raw.trim();
         try {
           var p = JSON.parse(raw);
           if (p.otp) otp = p.otp;
         } catch (e) {}
-        var pre = DB.preReg.find(function (p) {
-          return p.otp === otp && p.status === "pending";
+        var pre = null;
+        const apiData = await apiFetch("/pre-register/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ otp: otp }),
         });
-        var box = document.getElementById("qrResultBox");
+        if (apiData?.success && apiData.pre_registered) {
+          pre = apiData.pre_registered;
+        } else if (apiData?.message) {
+          document.getElementById("preRegResultBox").innerHTML =
+            '<div class="alert-item alert-critical" style="margin-top:8px"><i class="fas fa-ban" style="color:#FF5050"></i><div><div class="alert-title">Invalid OTP</div><div class="alert-sub">' +
+            esc(apiData.message) +
+            "</div></div></div>";
+          return;
+        } else {
+          pre = DB.preReg.find(function (p) {
+            return p.otp === otp && p.status === "pending";
+          });
+        }
+        var box = document.getElementById("preRegResultBox");
         if (pre) {
           box.innerHTML =
             '<div class="alert-item alert-ok" style="margin-bottom:10px">' +
@@ -4881,7 +4763,7 @@
             pre.time +
             "</div>" +
             "</div></div>" +
-            '<button class="btn btn-success" style="width:100%" onclick="grantQrEntry(\'' +
+            '<button class="btn btn-success" style="width:100%" onclick="grantPreRegEntry(\'' +
             pre.id +
             "')\">" +
             '<i class="fas fa-door-open"></i> Grant Entry Now</button>';
@@ -4889,19 +4771,19 @@
           box.innerHTML =
             '<div class="alert-item alert-critical" style="margin-top:8px">' +
             '<i class="fas fa-ban" style="color:#FF5050"></i>' +
-            '<div><div class="alert-title">Invalid OTP / QR</div>' +
+            '<div><div class="alert-title">Invalid OTP</div>' +
             '<div class="alert-sub">No matching pre-registration found. Entry denied.</div>' +
             "</div></div>";
         }
       }
 
-      function grantQrEntry(preId) {
+      async function grantPreRegEntry(preId) {
         var pre = DB.preReg.find(function (p) {
           return p.id === preId;
         });
         if (!pre) return;
         pre.status = "used";
-        DB.visitors.push({
+        var vis = {
           id: "v" + nextId++,
           name: pre.name,
           phone: pre.phone,
@@ -4912,29 +4794,34 @@
           exit_time: null,
           status: "active",
           approved: true,
+          pre_reg_id: pre.id,
+        };
+        DB.visitors.push(vis);
+        await apiFetch("/visitors", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(vis),
         });
-        closeQrModal();
-        showToast(
-          "✅ QR Entry granted for " + pre.name + " — Flat " + pre.flat,
-        );
+        closePreRegModal();
+        showToast("✅ Entry granted for " + pre.name + " — Flat " + pre.flat);
         loadStats();
         loadVisitors();
       }
 
-      document.getElementById("qrManualVerifyBtn") &&
+      document.getElementById("preRegVerifyBtn") &&
         document
-          .getElementById("qrManualVerifyBtn")
+          .getElementById("preRegVerifyBtn")
           .addEventListener("click", function () {
-            var otp = document.getElementById("qrManualOtp").value.trim();
+            var otp = document.getElementById("preRegOtpInput").value.trim();
             if (otp.length !== 6) {
-              document.getElementById("qrResultBox").innerHTML =
+              document.getElementById("preRegResultBox").innerHTML =
                 '<p style="color:#FF7070;font-size:.8rem;margin-top:8px"><i class="fas fa-times-circle"></i> Enter a valid 6-digit OTP</p>';
               return;
             }
-            processQrOtp(otp);
+            processPreRegOtp(otp);
           });
 
-      /* Add QR scan button to verify OTP card page header (done in HTML) */
+      /* Manual prereg OTP verification only */
 
       /* ── Navigation ── */
       document.querySelectorAll(".nav-item").forEach((item) => {
