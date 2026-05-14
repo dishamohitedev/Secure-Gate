@@ -1671,8 +1671,10 @@
       <div class="section" id="preregister-section">
         <div class="page-header">
           <div>
-            <h1>Pre-Register Visitor</h1>
-            <p>Generate an OTP to share with your expected visitor</p>
+            <h1 data-t="preRegisterVisitor">Pre-Register Visitor</h1>
+            <p data-t="generateOtp">
+              Generate an OTP to share with your expected visitor
+            </p>
           </div>
           <button class="emergency-float" onclick="openEmergency()">
             <i class="fas fa-exclamation-triangle"></i> Emergency
@@ -1681,7 +1683,10 @@
 
         <div class="section-card">
           <h3>
-            <i class="fas fa-calendar-plus"></i> Register Expected Visitor
+            <i class="fas fa-calendar-plus"></i>
+            <span data-t="registerExpectedVisitor"
+              >Register Expected Visitor</span
+            >
           </h3>
           <div class="form-row">
             <div class="form-group">
@@ -1728,7 +1733,11 @@
               ><input id="preVisFlat" type="text" placeholder="e.g. A-101" />
             </div>
           </div>
-          <button class="btn btn-primary" id="preRegisterBtn">
+          <button
+            class="btn btn-primary"
+            id="preRegisterBtn"
+            data-t="generateOtpBtn"
+          >
             <i class="fas fa-key"></i> Generate OTP &amp; Pre-Register
           </button>
           <div
@@ -1743,7 +1752,10 @@
               display: none;
             "
           >
-            <p style="font-size: 0.75rem; color: #5a80b0; text-align: center">
+            <p
+              style="font-size: 0.75rem; color: #5a80b0; text-align: center"
+              data-t="shareOtpMsg"
+            >
               Share this OTP with your visitor:
             </p>
             <div
@@ -1848,10 +1860,11 @@
                 type="text"
                 id="searchLog"
                 placeholder="Search name, flat, phone, purpose…"
+                data-t-placeholder="searchPlaceholder"
               />
             </div>
             <div class="filter-group">
-              <label>Status</label>
+              <label data-t="statusLabel">Status</label>
               <select id="filterStatus">
                 <option value="">All Statuses</option>
                 <option value="active">Inside</option>
@@ -1860,7 +1873,7 @@
               </select>
             </div>
             <div class="filter-group">
-              <label>Purpose</label>
+              <label data-t="purposeLabel">Purpose</label>
               <select id="filterPurpose">
                 <option value="">All Purposes</option>
                 <option>Personal Visit</option>
@@ -1872,10 +1885,14 @@
               </select>
             </div>
             <div class="filter-group">
-              <label>Date</label>
+              <label data-t="dateLabel">Date</label>
               <input type="date" id="filterDate" />
             </div>
-            <button class="filter-clear" onclick="clearFilters()">
+            <button
+              class="filter-clear"
+              onclick="clearFilters()"
+              data-t="clearFilters"
+            >
               <i class="fas fa-times"></i> Clear
             </button>
           </div>
@@ -1960,18 +1977,23 @@
       <div class="section" id="blacklist-section">
         <div class="page-header">
           <div>
-            <h1>Blacklist</h1>
-            <p>Manage blocked phone numbers</p>
+            <h1 data-t="navBlacklist">Blacklist</h1>
+            <p data-t="manageBlocked">Manage blocked phone numbers</p>
           </div>
           <button class="emergency-float" onclick="openEmergency()">
             <i class="fas fa-exclamation-triangle"></i> Emergency
           </button>
         </div>
         <div class="section-card">
-          <h3><i class="fas fa-ban"></i> Add to Blacklist</h3>
+          <h3>
+            <i class="fas fa-ban"></i>
+            <span data-t="addBlacklistBtn">Add to Blacklist</span>
+          </h3>
           <div class="form-row">
             <div class="form-group">
-              <label>Phone Number (10 digits only)</label>
+              <label data-t="phoneNumber10Digits"
+                >Phone Number (10 digits only)</label
+              >
               <input
                 id="blPhone"
                 type="tel"
@@ -1992,7 +2014,7 @@
               >
             </div>
             <div class="form-group">
-              <label>Reason</label
+              <label data-t="blacklistReason">Reason</label
               ><input
                 id="blReason"
                 type="text"
@@ -2654,139 +2676,277 @@
           allowEntry: "Allow Entry",
           deniedByResident: "❌ Denied by Resident",
           greeting: "Welcome",
+          // Additional translations
+          logout: "Logout",
+          visitorEntryManagedByGuard: "Visitor Entry is managed by the Guard",
+          usePreRegister:
+            "Use Pre-Register in the sidebar to generate an OTP for your expected visitor.",
+          preRegisterVisitor: "Pre-Register Visitor",
+          generateOtp: "Generate an OTP to share with your expected visitor",
+          registerExpectedVisitor: "Register Expected Visitor",
+          visitorFullName: "Visitor's full name",
+          visitorPhone: "10-digit number",
+          expectedDate: "Expected Date",
+          expectedTime: "Expected Time",
+          generateOtpBtn: "Generate OTP & Pre-Register",
+          shareOtpMsg: "Share this OTP with your visitor:",
+          validUntilScheduled: "Valid until the scheduled time",
+          visitorPresentsOtp: "Visitor presents this OTP to the guard at entry",
+          preRegisteredVisitors: "Your Pre-Registered Visitors",
+          noPrereg: "No pre-registered visitors yet.",
+          walkInApprovalRequests: "Walk-in Approval Requests",
+          guardRequestedEntry:
+            "Guards have requested entry for the following visitors to your flat. Approve or deny each one.",
+          noPendingRequests: "No pending requests.",
+          addVisitorBtn: "Add Visitor",
+          searchPlaceholder: "Search name, flat, phone, purpose…",
+          statusLabel: "Status",
+          purposeLabel: "Purpose",
+          dateLabel: "Date",
+          clearFilters: "Clear Filters",
+          phoneNumber10Digits: "Phone Number (10 digits only)",
+          blacklistReason: "Reason",
+          reasonPlaceholder: "Reason for blacklisting",
+          addBlacklistBtn: "Add to Blacklist",
+          markLeftFlat: "Mark Left Flat",
+          markExited: "Mark Exited",
+          confirmMarkLeft: "Confirm that the visitor has left your flat?",
+          confirmExit: "Confirm that this visitor has exited the society?",
+          yes: "Yes",
+          no: "No",
+          enterOtp: "Enter OTP",
+          alertSent: "Alert Sent",
+          errorOccurred: "An error occurred",
+          success: "Success",
+          confirmAction: "Confirm",
+          manageBlocked: "Manage blocked phone numbers",
+          blacklistedNumbers: "Blacklisted Numbers",
         },
         hi: {
           appName: "सिक्योर गेट",
           langLabel: "भाषा चुनें",
           navMain: "मुख्य",
-          navOverview: "अवलोकन",
-          navEntry: "विज़िटर प्रवेश",
-          navPreReg: "पूर्व-पंजीकरण",
-          navLogbook: "लॉगबुक",
-          navAlerts: "अलर्ट",
+          navOverview: "डैशबोर्ड",
+          navEntry: "मेहमान दर्ज करें",
+          navPreReg: "पहले से दर्ज करें",
+          navLogbook: "रजिस्टर",
+          navAlerts: "चेतावनी",
           navLockers: "लॉकर",
-          navBlacklist: "ब्लैकलिस्ट",
-          navAnalytics: "विश्लेषण",
+          navBlacklist: "ब्लॉक की गई सूची",
+          navAnalytics: "आंकड़े",
           navEmergency: "आपातकाल!",
-          statToday: "आज के विज़िटर",
-          statActive: "अभी अंदर",
-          statAlerts: "सक्रिय अलर्ट",
-          statTotal: "कुल रिकॉर्ड",
-          pendingBannerTitle: "गेट निकास की पुष्टि के लिए प्रतीक्षारत",
+          statToday: "आज के मेहमान",
+          statActive: "अभी घर में हैं",
+          statAlerts: "सक्रिय चेतावनियां",
+          statTotal: "कुल दर्ज",
+          pendingBannerTitle: "गेट से जाने की पुष्टि के लिए इंतजार",
           pendingBannerSub:
-            "निवासियों ने उन्हें जाते हुए चिह्नित किया है — गेट छोड़ने पर पुष्टि करें।",
-          pendingApprovals: "वॉक-इन विज़िटर अनुमोदन स्थिति",
-          pendingApprovalsSub: "निवासियों की अनुमति की प्रतीक्षा में।",
-          confirmGateExit: "गेट निकास की पुष्टि करें",
+            "परिवार के सदस्यों ने कहा है कि मेहमान जा रहे हैं - गेट पर उन्हें जाते देख कर पुष्टि करें।",
+          pendingApprovals: "मेहमान की अनुमति का स्टेटस",
+          pendingApprovalsSub: "परिवार के सदस्य की अनुमति का इंतजार है।",
+          confirmGateExit: "गेट से जाने की पुष्टि करें",
           confirmGateExitSub:
-            "इन विज़िटरों को निवासियों ने जाते हुए चिह्नित किया — गेट पर निकलने की पुष्टि करें।",
-          recentActivity: "हालिया गतिविधि",
+            "ये मेहमान परिवार के सदस्य के घर से निकल गए हैं - गेट पर उनको जाते देख कर पुष्टि करें।",
+          recentActivity: "हाल की गतिविधि",
           thName: "नाम",
           thFlat: "फ्लैट",
-          thPurpose: "उद्देश्य",
-          thEntry: "प्रवेश",
+          thPurpose: "मकसद",
+          thEntry: "आने का समय",
           thStatus: "स्थिति",
-          visitorEntry: "विज़िटर प्रवेश",
+          visitorEntry: "मेहमान दर्ज करें",
           walkInSubtitle:
-            "वॉक-इन विज़िटर पंजीकृत करें — निवासी की अनुमति आवश्यक",
-          newWalkIn: "नया वॉक-इन विज़िटर",
-          lblVisName: "विज़िटर का नाम",
-          lblVisPhone: "फ़ोन नंबर",
-          lblFlat: "फ्लैट नं.",
-          lblPurpose: "उद्देश्य",
-          selectPurpose: "उद्देश्य चुनें…",
-          sendApprovalReq: "निवासी को अनुमोदन अनुरोध भेजें",
-          verifyOtp: "पूर्व-पंजीकृत OTP सत्यापित करें",
-          verifyOtpSub: "यदि विज़िटर OTP दिखाए तो यहाँ दर्ज करें।",
-          lblOtp: "OTP कोड",
-          verifyBtn: "OTP सत्यापित करें",
-          approvalQueue: "वॉक-इन अनुमोदन कतार",
-          approvalQueueSub: "निवासियों के जवाब देने पर स्थिति अपडेट होगी।",
-          noRequests: "अभी तक कोई वॉक-इन अनुरोध नहीं भेजा गया।",
-          logbook: "विज़िटर लॉगबुक",
-          logSubtitle: "सभी विज़िटर रिकॉर्ड",
-          securityAlerts: "सिस्टम अलर्ट",
-          alertsSub: "नियम-आधारित संदिग्ध पैटर्न",
+            "सीधे आने वाले मेहमान को दर्ज करें - परिवार के सदस्य की अनुमति चाहिए",
+          newWalkIn: "नया मेहमान",
+          lblVisName: "मेहमान का नाम",
+          lblVisPhone: "फोन नंबर",
+          lblFlat: "फ्लैट नंबर",
+          lblPurpose: "मकसद",
+          selectPurpose: "मकसद चुनें...",
+          sendApprovalReq: "परिवार के सदस्य को भेजें",
+          verifyOtp: "पहले से दर्ज किया गया कोड जांचें",
+          verifyOtpSub: "अगर मेहमान ने कोड दिखाया तो यहां डालें।",
+          lblOtp: "कोड",
+          verifyBtn: "कोड जांचें",
+          approvalQueue: "मेहमान की अनुमति की सूची",
+          approvalQueueSub: "परिवार के सदस्य का जवाब आने पर अपडेट होगा।",
+          noRequests: "अब तक कोई मेहमान नहीं भेजा गया।",
+          logbook: "मेहमान की सूची",
+          logSubtitle: "सभी मेहमान का विवरण",
+          securityAlerts: "सुरक्षा की चेतावनी",
+          alertsSub: "संदिग्ध गतिविधि और चेतावनियां",
           smartLockers: "स्मार्ट लॉकर",
-          lockerSub: "डिलीवरी लॉकर प्रबंधन",
-          lockerStatus: "लॉकर स्थिति",
-          lockerHint: "डिलीवरी असाइन करने के लिए उपलब्ध लॉकर पर क्लिक करें",
+          lockerSub: "डिलीवरी लॉकर",
+          lockerStatus: "लॉकर की स्थिति",
+          lockerHint: "खाली लॉकर पर क्लिक करके डिलीवरी दें",
           emergency: "आपातकाल",
-          emergencyTitle: "आपातकालीन अलर्ट",
-          emergencySub: "सभी सुरक्षा कर्मियों को तत्काल अलर्ट भेजें।",
-          lblAlertType: "अलर्ट प्रकार",
-          sendAlertNow: "अभी अलर्ट भेजें",
-          waitingApproval: "⏳ निवासी की अनुमति की प्रतीक्षा में",
-          approvedByResident: "✅ निवासी ने स्वीकृत किया — प्रवेश दें",
+          emergencyTitle: "आपातकाल की चेतावनी",
+          emergencySub: "सभी सुरक्षा कर्मचारियों को तुरंत सूचना दें।",
+          lblAlertType: "चेतावनी का प्रकार",
+          sendAlertNow: "अभी सूचना भेजें",
+          waitingApproval: "⏳ परिवार के सदस्य की अनुमति का इंतजार",
+          approvedByResident: "✅ परिवार के सदस्य ने अनुमति दी - प्रवेश दें",
           allowEntry: "प्रवेश दें",
-          deniedByResident: "❌ निवासी ने अस्वीकार किया",
+          deniedByResident: "❌ परिवार के सदस्य ने मना कर दिया",
           greeting: "स्वागत है",
+          // Additional translations
+          logout: "लॉगआउट करें",
+          visitorEntryManagedByGuard: "मेहमान दर्ज करना गार्ड की जिम्मेदारी है",
+          usePreRegister:
+            "आपके मेहमान के लिए कोड बनाने के लिए साइड में 'पहले से दर्ज करें' का इस्तेमाल करें।",
+          preRegisterVisitor: "पहले से मेहमान दर्ज करें",
+          generateOtp: "अपने मेहमान को देने के लिए कोड बनाएं",
+          registerExpectedVisitor: "आने वाले मेहमान को दर्ज करें",
+          visitorFullName: "मेहमान का पूरा नाम",
+          visitorPhone: "10 अंकों का नंबर",
+          expectedDate: "आने की तारीख",
+          expectedTime: "आने का समय",
+          generateOtpBtn: "कोड बनाएं और दर्ज करें",
+          shareOtpMsg: "यह कोड अपने मेहमान को दें:",
+          validUntilScheduled: "निर्धारित समय तक मान्य",
+          visitorPresentsOtp: "मेहमान यह कोड गार्ड को दिखाएगा",
+          preRegisteredVisitors: "आपके पहले से दर्ज किए गए मेहमान",
+          noPrereg: "अब तक कोई मेहमान दर्ज नहीं किया गया।",
+          walkInApprovalRequests: "सीधे आने वाले मेहमानों की अनुमति",
+          guardRequestedEntry:
+            "गार्ड ने आपके फ्लैट पर इन मेहमानों के लिए अनुमति मांगी है। हर एक के लिए हां या नहीं कहें।",
+          noPendingRequests: "कोई अनुमति की मांग नहीं है।",
+          addVisitorBtn: "मेहमान दर्ज करें",
+          searchPlaceholder: "नाम, फ्लैट, फोन, मकसद खोजें...",
+          statusLabel: "स्थिति",
+          purposeLabel: "मकसद",
+          dateLabel: "तारीख",
+          clearFilters: "साफ करें",
+          phoneNumber10Digits: "फोन नंबर (10 अंक)",
+          blacklistReason: "वजह",
+          reasonPlaceholder: "ब्लॉक करने की वजह",
+          addBlacklistBtn: "ब्लॉक की गई सूची में जोड़ें",
+          markLeftFlat: "फ्लैट छोड़ा हुआ दर्ज करें",
+          markExited: "बाहर गए दर्ज करें",
+          confirmMarkLeft:
+            "क्या आप पुष्टि करते हैं कि मेहमान आपके फ्लैट से चला गया?",
+          confirmExit:
+            "क्या आप पुष्टि करते हैं कि मेहमान सोसायटी से बाहर चला गया?",
+          yes: "हां",
+          no: "नहीं",
+          enterOtp: "कोड दर्ज करें",
+          alertSent: "सूचना भेजी जा चुकी है",
+          errorOccurred: "कुछ गलती हुई",
+          success: "यशस्वी",
+          confirmAction: "पुष्टि करें",
+          manageBlocked: "ब्लॉक किए गए फोन नंबर को प्रबंधित करें",
+          blacklistedNumbers: "ब्लॉक की गई सूची",
         },
         mr: {
           appName: "सिक्युअर गेट",
           langLabel: "भाषा निवडा",
           navMain: "मुख्य",
-          navOverview: "आढावा",
-          navEntry: "अभ्यागत प्रवेश",
-          navPreReg: "पूर्व-नोंदणी",
-          navLogbook: "नोंदवही",
-          navAlerts: "सूचना",
+          navOverview: "डॅशबोर्ड",
+          navEntry: "अतिथीची नोंद करा",
+          navPreReg: "आगीच नोंद करा",
+          navLogbook: "नोंदी",
+          navAlerts: "इशारे",
           navLockers: "लॉकर",
-          navBlacklist: "काळी यादी",
-          navAnalytics: "विश्लेषण",
-          navEmergency: "आणीबाणी!",
-          statToday: "आजचे अभ्यागत",
-          statActive: "सध्या आत",
-          statAlerts: "सक्रिय सूचना",
+          navBlacklist: "बंदीचे नाव",
+          navAnalytics: "माहिती",
+          navEmergency: "आपत!",
+          statToday: "आजचे अतिथी",
+          statActive: "आत आहेत",
+          statAlerts: "अरेरे इशारे",
           statTotal: "एकूण नोंदी",
-          pendingBannerTitle: "गेट बाहेर पडण्याच्या पुष्टीची प्रतीक्षा",
+          pendingBannerTitle: "गेटून जाण्याची नोंद करा",
           pendingBannerSub:
-            "रहिवाशांनी बाहेर जात असल्याचे चिन्हांकित केले — गेटवर बाहेर पडताना पुष्टी करा.",
-          pendingApprovals: "वॉक-इन अभ्यागत मंजुरी स्थिती",
-          pendingApprovalsSub: "रहिवाशांच्या मंजुरीची प्रतीक्षा आहे.",
-          confirmGateExit: "गेट बाहेर पडण्याची पुष्टी करा",
+            "घरच्या मालकाने सांगितले की अतिथी जात आहेत - गेटला पोहचताच नोंद करा।",
+          pendingApprovals: "अतिथीला परवानगी दिल्याची स्थिती",
+          pendingApprovalsSub: "घरच्या मालकाची परवानगीचा इंतजार आहे।",
+          confirmGateExit: "गेटून जाण्याची नोंद करा",
           confirmGateExitSub:
-            "रहिवाशांनी या अभ्यागतांना जात असल्याचे चिन्हांकित केले — गेटवर पुष्टी करा.",
-          recentActivity: "अलीकडील क्रियाकलाप",
+            "ये अतिथी घरातून निघून गेले - गेटला पोहचून नोंद करा।",
+          recentActivity: "नुकतंच झालेले",
           thName: "नाव",
           thFlat: "फ्लॅट",
-          thPurpose: "उद्देश",
-          thEntry: "प्रवेश",
+          thPurpose: "काय काम",
+          thEntry: "आल्याची वेळ",
           thStatus: "स्थिती",
-          visitorEntry: "अभ्यागत प्रवेश",
-          walkInSubtitle: "वॉक-इन अभ्यागत नोंदवा — रहिवाशाची मंजुरी आवश्यक",
-          newWalkIn: "नवीन वॉक-इन अभ्यागत",
-          lblVisName: "अभ्यागताचे नाव",
+          visitorEntry: "अतिथीची नोंद करा",
+          walkInSubtitle:
+            "सरळ आलेल्या अतिथीची नोंद करा - घरच्या मालकाची परवानगी चाहिए",
+          newWalkIn: "नवा अतिथी",
+          lblVisName: "अतिथीचे नाव",
           lblVisPhone: "फोन नंबर",
-          lblFlat: "फ्लॅट क्र.",
-          lblPurpose: "उद्देश",
-          selectPurpose: "उद्देश निवडा…",
-          sendApprovalReq: "रहिवाशाला मंजुरी विनंती पाठवा",
-          verifyOtp: "पूर्व-नोंदणीकृत OTP सत्यापित करा",
-          verifyOtpSub: "अभ्यागताने OTP दाखवल्यास येथे प्रविष्ट करा.",
-          lblOtp: "OTP कोड",
-          verifyBtn: "OTP सत्यापित करा",
-          approvalQueue: "वॉक-इन मंजुरी रांग",
-          approvalQueueSub: "रहिवाशांनी प्रतिसाद दिल्यावर स्थिती अपडेट होईल.",
-          noRequests: "अद्याप कोणतीही वॉक-इन विनंती पाठविलेली नाही.",
-          logbook: "अभ्यागत नोंदवही",
-          logSubtitle: "संपूर्ण अभ्यागत नोंदी",
-          securityAlerts: "सिस्टम सूचना",
-          alertsSub: "नियम-आधारित संशयास्पद नमुने",
+          lblFlat: "फ्लॅट नंबर",
+          lblPurpose: "काय काम",
+          selectPurpose: "काय काम निवडा...",
+          sendApprovalReq: "घरच्या मालकाला पाठवा",
+          verifyOtp: "आगीचा कोड तपासा",
+          verifyOtpSub: "अगर अतिथीने कोड दाखवला तर येथे लिहा।",
+          lblOtp: "कोड",
+          verifyBtn: "कोड तपासा",
+          approvalQueue: "अतिथीला परवानगी दिल्याची यादी",
+          approvalQueueSub: "घरच्या मालकाचा उत्तर आल्यावर अपडेट होईल।",
+          noRequests: "आतापर्यंत कोणताही अतिथी पाठविला नाही।",
+          logbook: "अतिथींची नोंदी",
+          logSubtitle: "सर्व अतिथींचा हिसाब",
+          securityAlerts: "सुरक्षेचे इशारे",
+          alertsSub: "संशय आणि इशारे",
           smartLockers: "स्मार्ट लॉकर",
-          lockerSub: "डिलिव्हरी लॉकर व्यवस्थापन",
-          lockerStatus: "लॉकर स्थिती",
-          lockerHint: "डिलिव्हरी नियुक्त करण्यासाठी उपलब्ध लॉकरवर क्लिक करा",
-          emergency: "आणीबाणी",
-          emergencyTitle: "आणीबाणी सूचना",
-          emergencySub: "सर्व सुरक्षा कर्मचाऱ्यांना त्वरित सूचना पाठवा.",
-          lblAlertType: "सूचना प्रकार",
-          sendAlertNow: "आत्ता सूचना पाठवा",
-          waitingApproval: "⏳ रहिवाशाच्या मंजुरीची प्रतीक्षा",
-          approvedByResident: "✅ रहिवाशाने मंजूर केले — प्रवेश द्या",
-          allowEntry: "प्रवेश द्या",
-          deniedByResident: "❌ रहिवाशाने नाकारले",
+          lockerSub: "डिलिव्हरी लॉकर",
+          lockerStatus: "लॉकर की स्थिती",
+          lockerHint: "डिलिव्हरी देण्यासाठी खाली लॉकरला दाबा",
+          emergency: "आपत",
+          emergencyTitle: "आपताचा इशारा",
+          emergencySub: "सर्व सुरक्षा लोकांना सरळ सूचना दा।",
+          lblAlertType: "इशारे चा प्रकार",
+          sendAlertNow: "आता सूचना द्या",
+          waitingApproval: "⏳ घरच्या मालकाची परवानगीचा इंतजार",
+          approvedByResident: "✅ घरच्या मालकाने हो, असे सांगितले - येऊ दे",
+          allowEntry: "येऊ दे",
+          deniedByResident: "❌ घरच्या मालकाने नाही असे सांगितले",
           greeting: "स्वागत",
+          // Additional translations
+          logout: "लॉगआउट करा",
+          visitorEntryManagedByGuard: "अतिथीची नोंद सुरक्षा रक्षकाचे काम आहे",
+          usePreRegister:
+            "आपल्या अतिथीसाठी कोड बनवण्यासाठी बाजूच्या तरफ 'आगीच नोंद करा' वापरा।",
+          preRegisterVisitor: "अतिथीची आगीच नोंद करा",
+          generateOtp: "आपल्या अतिथीला देण्यासाठी कोड बनवा",
+          registerExpectedVisitor: "आणायचा अतिथी दर्ज करा",
+          visitorFullName: "अतिथीचे पूर्ण नाव",
+          visitorPhone: "10 अंकी क्रमांक",
+          expectedDate: "आणायची तारीख",
+          expectedTime: "आणायची वेळ",
+          generateOtpBtn: "कोड बनवा आणि नोंद करा",
+          shareOtpMsg: "हा कोड आपल्या अतिथीला द्या:",
+          validUntilScheduled: "ठरवलेल्या वेळेपर्यंत वैध",
+          visitorPresentsOtp: "अतिथी हा कोड सुरक्षा रक्षकाला दाखवेल",
+          preRegisteredVisitors: "आपल्या आगीच नोंद केलेले अतिथी",
+          noPrereg: "आतापर्यंत कोणताही अतिथी नोंद केला नाही।",
+          walkInApprovalRequests: "सरळ आलेल्या अतिथींना परवानगी",
+          guardRequestedEntry:
+            "सुरक्षा रक्षकाने आपल्या घरी या अतिथींसाठी परवानगी मांगिली आहे। प्रत्येकसाठी होय किंवा नाही म्हणा।",
+          noPendingRequests: "कोणत्याही परवानगीची मांग नाही।",
+          addVisitorBtn: "अतिथी दर्ज करा",
+          searchPlaceholder: "नाव, घर, फोन, काय काम - शोधा...",
+          statusLabel: "स्थिती",
+          purposeLabel: "काय काम",
+          dateLabel: "तारीख",
+          clearFilters: "साफ करा",
+          phoneNumber10Digits: "फोन नंबर (10 अंक)",
+          blacklistReason: "कारण",
+          reasonPlaceholder: "बंदीचे कारण",
+          addBlacklistBtn: "बंदीचे नाव यादीत जोडा",
+          markLeftFlat: "घर छोडून गेला दर्ज करा",
+          markExited: "बाहेर गेला दर्ज करा",
+          confirmMarkLeft: "आपण हे पुष्टी करतो की अतिथी आपल्या घरातून गेला?",
+          confirmExit: "आपण हे पुष्टी करतो की अतिथी सोसायटीतून बाहेर गेला?",
+          yes: "होय",
+          no: "नाही",
+          enterOtp: "कोड दर्ज करा",
+          alertSent: "सूचना पाठवली गेली",
+          errorOccurred: "एक त्रुटी आली",
+          success: "यशस्वी",
+          confirmAction: "पुष्टी करा",
+          manageBlocked: "बंद केलेले फोन नंबर व्यवस्थापित करा",
+          blacklistedNumbers: "बंदीचे नाव",
         },
       };
 
@@ -2817,6 +2977,12 @@
           const key = el.getAttribute("data-t");
           const val = t(key);
           if (val) el.textContent = val;
+        });
+        // Handle placeholders with data-t-placeholder
+        document.querySelectorAll("[data-t-placeholder]").forEach((el) => {
+          const key = el.getAttribute("data-t-placeholder");
+          const val = t(key);
+          if (val) el.placeholder = val;
         });
         // Placeholders
         const visNameEl = document.getElementById("visName");
@@ -3104,10 +3270,19 @@
       }
 
       /* ── Modal ── */
-      const openModal = (id) =>
-        document.getElementById(id).classList.add("active");
-      const closeModal = (id) =>
-        document.getElementById(id).classList.remove("active");
+      // Ensure only one modal overlay is active at a time to avoid
+      // invisible overlays intercepting clicks on the intended modal.
+      const openModal = (id) => {
+        document
+          .querySelectorAll(".modal-overlay.active")
+          .forEach((el) => el.classList.remove("active"));
+        const el = document.getElementById(id);
+        if (el) el.classList.add("active");
+      };
+      const closeModal = (id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("active");
+      };
 
       /* ── Anomaly detection ── */
       function detectAnomalies(visitors) {
@@ -3288,6 +3463,12 @@
         const data = await apiFetch(
           `/visitors?search=${encodeURIComponent(search)}`,
         );
+
+        // ── CRITICAL: keep DB.visitors in sync with API so confirmLeftBtn can find records ──
+        if (data?.success && Array.isArray(data.visitors)) {
+          DB.visitors = data.visitors;
+        }
+
         let vis = data?.success
           ? data.visitors
           : visibleVisitors(search, statusF, purposeF, dateF);
@@ -3350,8 +3531,8 @@
             (v) => `<tr>
     <td><strong>${esc(v.name)}</strong></td><td>${esc(v.phone)}</td><td>${esc(v.flat)}</td>
     <td>${esc(v.purpose || "—")}</td><td>${fmtDateTime(v.entry_time)}</td>
-    <td>${v.left_flat_time ? fmtTime(v.left_flat_time) : "—"}</td>
-    <td>${v.exit_time ? fmtTime(v.exit_time) : "—"}</td>
+    <td>${v.left_flat_time ? fmtDateTime(v.left_flat_time) : "—"}</td>
+    <td>${v.exit_time ? fmtDateTime(v.exit_time) : "—"}</td>
     <td>${statusBadge(v)}</td><td>${actionBtns(v)}</td></tr>`,
           )
           .join("");
@@ -3374,7 +3555,7 @@
           !v.left_flat_time
         )
           btns.push(
-            `<button class="btn btn-warning btn-sm" onclick="openMarkLeft('${v.id}','${esc(v.name)}','${esc(v.flat)}')"><i class="fas fa-walking"></i> Mark Left Flat</button>`,
+            `<button class="btn btn-warning btn-sm mark-left-btn" data-id="${v.id}" data-name="${esc(v.name)}" data-flat="${esc(v.flat)}"><i class="fas fa-walking"></i> Mark Left Flat</button>`,
           );
         if (
           (role === "guard" || role === "admin") &&
@@ -3443,8 +3624,13 @@
       }
 
       /* ── Render: pending gate confirmations ── */
-      function renderPendingGate() {
+      async function renderPendingGate() {
         if (role !== "guard" && role !== "admin") return;
+        // Always fetch fresh from API so newly-marked visitors appear
+        const freshData = await apiFetch("/visitors");
+        if (freshData?.success && Array.isArray(freshData.visitors)) {
+          DB.visitors = freshData.visitors;
+        }
         const pending = DB.visitors.filter(
           (v) => v.left_flat_time && !v.exit_time && v.status === "active",
         );
@@ -3463,7 +3649,7 @@
     <div class="visitor-card">
       <div class="vc-info">
         <div class="vc-name">${esc(v.name)}</div>
-        <div class="vc-meta">📍 Flat ${esc(v.flat)} &nbsp;·&nbsp; 🕐 Left flat at ${fmtTime(v.left_flat_time)}</div>
+        <div class="vc-meta">📍 Flat ${esc(v.flat)} &nbsp;·&nbsp; 🕐 Left flat: ${fmtDateTime(v.left_flat_time)} &nbsp;·&nbsp; 🚪 Left society: ${v.exit_time ? fmtDateTime(v.exit_time) : "Pending"}</div>
       </div>
       <button class="btn btn-success btn-sm" onclick="markGateExit('${v.id}')"><i class="fas fa-door-open"></i> Confirm Gate Exit</button>
     </div>`,
@@ -3927,26 +4113,63 @@
 
       /* ── Mark left flat (resident modal) ── */
       function openMarkLeft(id, name, flat) {
-        pendingMarkId = id;
+        pendingMarkId = String(id);
         document.getElementById("markLeftDetails").innerHTML =
           `<b>Visitor:</b> ${esc(name)}<br><b>Flat:</b> ${esc(flat)}<br><br>This will notify the guard to confirm exit at the society gate.`;
         openModal("markLeftModal");
       }
+
+      // Event delegation for dynamically rendered mark-left-btn buttons
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest(".mark-left-btn");
+        if (btn) {
+          openMarkLeft(btn.dataset.id, btn.dataset.name, btn.dataset.flat);
+        }
+      });
+
       document
         .getElementById("confirmLeftBtn")
         .addEventListener("click", async () => {
-          const v = DB.visitors.find((x) => x.id === pendingMarkId);
-          if (v) {
-            v.left_flat_time = new Date().toISOString();
-            await apiFetch(`/visitors/${v.id}/left-flat`, {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-            });
+          const btn = document.getElementById("confirmLeftBtn");
+          btn.disabled = true;
+          btn.textContent = "Marking…";
+
+          const leftAt = new Date().toISOString();
+
+          // Always call the API directly using pendingMarkId — don't rely on DB.visitors lookup
+          const res = await apiFetch(`/visitors/${pendingMarkId}/left-flat`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+          });
+
+          // Sync DB.visitors from fresh API data
+          const freshData = await apiFetch("/visitors");
+          if (freshData?.success && Array.isArray(freshData.visitors)) {
+            DB.visitors = freshData.visitors;
           }
+
+          if (res?.success) {
+            showToast("Visitor marked as left flat — guard notified", "warn");
+          } else {
+            // Offline fallback: patch in-memory record
+            const v = DB.visitors.find(
+              (x) => String(x.id) === String(pendingMarkId),
+            );
+            if (v) v.left_flat_time = res?.left_flat_time || leftAt;
+            showToast(
+              res?.message || "Marked locally — server sync failed",
+              "error",
+            );
+          }
+
           closeModal("markLeftModal");
-          showToast("Guard notified — waiting for gate confirmation", "warn");
-          loadVisitors();
-          loadStats();
+          btn.disabled = false;
+          btn.innerHTML =
+            '<i class="fas fa-check"></i> Yes, visitor left my flat';
+
+          await loadVisitors();
+          await loadStats();
+          await renderPendingGate();
         });
 
       /* ── Gate exit (guard/admin) ── */

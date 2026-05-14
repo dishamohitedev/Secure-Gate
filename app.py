@@ -509,7 +509,7 @@ def add_visitor():
 
 @app.route("/api/visitors/<vid>/left-flat", methods=["PATCH"])
 def left_flat(vid):
-    user, err = require(["resident","admin"])
+    user, err = require(["resident","admin","guard"])
     if err: return err
     t = now_iso()
     if FIREBASE:
@@ -530,8 +530,8 @@ def exit_visitor(vid):
     else:
         with get_db() as conn:
             conn.execute(
-                "UPDATE visitors SET exit_time=?, status='exited', left_flat_time=COALESCE(left_flat_time,?) WHERE id=?",
-                (t, t, vid))
+                "UPDATE visitors SET exit_time=?, status='exited' WHERE id=?",
+                (t, vid))
     return jsonify(success=True, exit_time=t)
 
 
@@ -991,7 +991,7 @@ def add_walkin_request():
 
 @app.route("/api/walkin-queue/<wid>/decide", methods=["PATCH"])
 def decide_walkin(wid):
-    user, err = require(["resident","admin"])
+    user, err = require(["resident","admin","guard"])
     if err: return err
     decision = (request.get_json() or {}).get("decision","")  # "approved" or "denied"
     if decision not in ("approved","denied"):
@@ -1067,3 +1067,4 @@ if __name__ == "__main__":
         print("   Tip  : POST /api/seed  to populate demo users")
     print("═"*50 + "\n")
     app.run(debug=True, port=5000)
+    
