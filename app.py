@@ -8,13 +8,45 @@ Firebase is still supported if serviceAccountKey.json is present.
 from flask import Flask, request, jsonify, session, send_from_directory
 from flask_cors import CORS
 import os, re, secrets, sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+import jwt
+from werkzeug.security import generate_password_hash, check_password_hash
 
 # Serve frontend from same folder as app.py
 FRONTEND_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
 app.secret_key = os.environ.get("SECRET_KEY", "securegate-dev-secret-change-in-prod")
+
+JWT_SECRET = os.environ.get("JWT_SECRET", app.secret_key)
+JWT_HOURS  = 12
+
+def issue_token(user: dict) -> str:
+    payload = {**user, "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_HOURS)}
+    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+def current_user():
+    """Bearer token first (mobile), cookie session second (web)."""
+    h = request.headers.get("Authorization", "")
+    if h.startswith("Bearer "):
+        try:
+            data = jwt.decode(h[7:], JWT_SECRET, algorithms=["HS256"])
+            return {k: data.get(k) for k in ("username", "role", "name", "flat")}
+        except jwt.PyJWTError:
+            return None
+    return session.get("user")
+
+def verify_password(stored: str, supplied: str) -> bool:
+    if stored and stored.startswith(("pbkdf2:", "scrypt:")):
+        return check_password_hash(stored, supplied)
+    return stored == supplied          # legacy plaintext, migrated below
+
+def migrate_passwords():
+    with get_db() as conn:
+        for r in conn.execute("SELECT username, password FROM users").fetchall():
+            if not r["password"].startswith(("pbkdf2:", "scrypt:")):
+                conn.execute("UPDATE users SET password=? WHERE username=?",
+                             (generate_password_hash(r["password"]), r["username"]))
 
 # Simple session cookie — same origin (port 5000) so no SameSite tricks needed
 app.config.update(
@@ -250,6 +282,7 @@ def init_db():
 # Initialise DB on startup
 if not FIREBASE:
     init_db()
+    migrate_passwords()
 
 
 # ─────────────────────────────────────────────────────────
@@ -275,7 +308,7 @@ def parse_expected_datetime(date_text, time_text):
 
 def require(roles=None):
     """Returns (user_dict, None) or (None, error_response)."""
-    u = session.get("user")
+    u = current_user()
     if not u:
         return None, (jsonify(success=False, message="Not authenticated"), 401)
     if roles and u.get("role") not in roles:
@@ -287,6 +320,10 @@ def row_to_dict(row):
 
 def rows_to_list(rows):
     return [dict(r) for r in rows]
+
+def _visitor(vid):
+    with get_db() as conn:
+        return row_to_dict(conn.execute("SELECT * FROM visitors WHERE id=?", (vid,)).fetchone())
 
 
 # ── Data accessors (Firebase ↔ SQLite) ───────────────────
@@ -432,18 +469,16 @@ def login():
         return jsonify(success=False, message="All fields are required"), 400
 
     user = get_user(username)
-    if not user or user.get("password") != password:
+    if not user or not verify_password(user.get("password",""), password):
         return jsonify(success=False, message="Invalid username or password"), 401
     if user.get("role") != role:
         return jsonify(success=False, message=f"This account is not registered as {role}"), 403
 
-    session["user"] = dict(username=username, role=role,
-                           name=user.get("name"), flat=user.get("flat",""))
-    return jsonify(success=True, user=dict(
-        username=username, role=role,
-        name=user.get("name"), flat=user.get("flat",""),
-        society=user.get("society","Green Valley")
-    ))
+    user_public = dict(username=username, role=role, name=user.get("name"),
+                       flat=user.get("flat", ""))
+    session["user"] = user_public
+    return jsonify(success=True, token=issue_token(user_public),
+                   user={**user_public, "society": user.get("society", "Green Valley")})
 
 @app.route("/api/logout", methods=["POST"])
 def logout():
@@ -452,9 +487,10 @@ def logout():
 
 @app.route("/api/me")
 def me():
-    u = session.get("user")
-    return (jsonify(success=True, user=u) if u
-            else jsonify(success=False, message="Not authenticated"), 401)
+    u = current_user()
+    if u:
+        return jsonify(success=True, user=u)
+    return jsonify(success=False, message="Not authenticated"), 401
 
 
 # ─────────────────────────────────────────────────────────
@@ -511,6 +547,11 @@ def add_visitor():
 def left_flat(vid):
     user, err = require(["resident","admin","guard"])
     if err: return err
+    v = _visitor(vid)
+    if not v:
+        return jsonify(success=False, message="Visitor not found"), 404
+    if user["role"] == "resident" and v.get("flat") != user.get("flat"):
+        return jsonify(success=False, message="Not your visitor"), 403
     t = now_iso()
     if FIREBASE:
         db.collection("visitors").document(vid).update({"left_flat_time": t})
@@ -523,6 +564,11 @@ def left_flat(vid):
 def exit_visitor(vid):
     user, err = require(["guard","admin","resident"])  # allow all roles for direct exit
     if err: return err
+    v = _visitor(vid)
+    if not v:
+        return jsonify(success=False, message="Visitor not found"), 404
+    if user["role"] == "resident" and v.get("flat") != user.get("flat"):
+        return jsonify(success=False, message="Not your visitor"), 403
     t = now_iso()
     print(f"EXIT: visitor {vid} by {user.get('username')} ({user.get('role')})")
     if FIREBASE:
@@ -538,6 +584,20 @@ def exit_visitor(vid):
 # ─────────────────────────────────────────────────────────
 # PRE-REGISTER
 # ─────────────────────────────────────────────────────────
+
+@app.route("/api/pre-register", methods=["GET"])
+def list_pre_registered():
+    user, err = require(["resident", "admin"])
+    if err: return err
+    with get_db() as conn:
+        if user["role"] == "resident":
+            rows = rows_to_list(conn.execute(
+                "SELECT * FROM pre_registered WHERE flat=? ORDER BY created_at DESC",
+                (user.get("flat", ""),)).fetchall())
+        else:
+            rows = rows_to_list(conn.execute(
+                "SELECT * FROM pre_registered ORDER BY created_at DESC LIMIT 100").fetchall())
+    return jsonify(success=True, entries=rows)
 
 @app.route("/api/pre-register", methods=["POST"])
 def pre_register():
@@ -587,7 +647,7 @@ def verify_pre():
         return jsonify(success=False, message="Invalid or already used OTP"), 404
     pre = matches[0]
     expected_dt = parse_expected_datetime(pre.get("date"), pre.get("time"))
-    if expected_dt and datetime.now() > expected_dt:
+    if expected_dt and datetime.now() > expected_dt + timedelta(hours=2):
         return jsonify(success=False, message="OTP expired. Expected visitor did not arrive in time."), 410
     return jsonify(success=True, pre_registered=pre)
 
@@ -615,6 +675,12 @@ def analytics():
         key = f"{a.get('type','')}|{a.get('message','')}"
         if key not in ack_set:
             visible_alerts.append(a)
+
+    if user["role"] == "resident":
+        flat = user.get("flat", "")
+        visible_alerts = [a for a in visible_alerts
+                          if flat in (a.get("flats") or []) or (a.get("type") == "PENDING_GATE_EXIT"
+                          and flat in a.get("message", ""))]
 
     return jsonify(success=True,
         stats=dict(today_count=len(today_v), active_count=len(active),
@@ -684,13 +750,20 @@ def delete_ack(aid):
 
 @app.route("/api/lockers")
 def list_lockers():
-    _, err = require()
+    user, err = require()
     if err: return err
     if FIREBASE:
         rows = [d.to_dict() for d in db.collection("lockers").stream()]
     else:
         with get_db() as conn:
             rows = rows_to_list(conn.execute("SELECT * FROM lockers ORDER BY id").fetchall())
+    if user["role"] == "resident":
+        mine = (user.get("flat") or "").strip().upper()
+        rows = [
+            r if (r.get("resident") or "").strip().upper() == mine
+            else {**r, "resident": None, "code": None}
+            for r in rows
+        ]
     return jsonify(success=True, lockers=rows)
 
 @app.route("/api/lockers/<int:lid>/assign", methods=["POST"])
@@ -711,8 +784,13 @@ def assign_locker(lid):
 
 @app.route("/api/lockers/<int:lid>/release", methods=["POST"])
 def release_locker(lid):
-    user, err = require(["guard","admin"])
+    user, err = require(["guard","admin","resident"])
     if err: return err
+    if user["role"] == "resident":
+        with get_db() as conn:
+            l = row_to_dict(conn.execute("SELECT * FROM lockers WHERE id=?", (lid,)).fetchone())
+        if not l or (l.get("resident") or "").strip().upper() != (user.get("flat") or "").strip().upper():
+            return jsonify(success=False, message="Not your locker"), 403
     if FIREBASE:
         db.collection("lockers").document(str(lid)).update(
             dict(status="available", resident=None, code=None))
@@ -750,6 +828,14 @@ def add_blacklist():
             conn.execute(
                 "INSERT INTO blacklist (phone,reason,added_by,date) VALUES (?,?,?,?)",
                 (phone, reason, user["username"], entry["date"]))
+    return jsonify(success=True)
+
+@app.route("/api/blacklist/<int:bid>", methods=["DELETE"])
+def remove_blacklist(bid):
+    _, err = require(["admin"])
+    if err: return err
+    with get_db() as conn:
+        conn.execute("DELETE FROM blacklist WHERE id=?", (bid,))
     return jsonify(success=True)
 
 
@@ -997,6 +1083,12 @@ def decide_walkin(wid):
     if decision not in ("approved","denied"):
         return jsonify(success=False, message="Invalid decision"), 400
     with get_db() as conn:
+        q = row_to_dict(conn.execute("SELECT * FROM walkin_queue WHERE id=?", (wid,)).fetchone())
+    if not q:
+        return jsonify(success=False, message="Request not found"), 404
+    if user["role"] == "resident" and q.get("flat") != user.get("flat"):
+        return jsonify(success=False, message="Not your request"), 403
+    with get_db() as conn:
         conn.execute("UPDATE walkin_queue SET status=? WHERE id=?", (decision, wid))
     return jsonify(success=True, status=decision)
 
@@ -1066,5 +1158,6 @@ if __name__ == "__main__":
         print("   Mode : Firebase  ✅")
         print("   Tip  : POST /api/seed  to populate demo users")
     print("═"*50 + "\n")
-    app.run(debug=True, port=5000)
+    app.run(host="0.0.0.0", port=5000, debug=False)
+
     

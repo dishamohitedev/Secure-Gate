@@ -1,0 +1,196 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/theme/tokens.dart';
+import '../../data/repositories/providers.dart';
+import '../../shared/widgets/hold_sos_button.dart';
+import '../home/home_tab.dart';
+import '../entry/entry_tab.dart';
+import '../prereg/prereg_tab.dart';
+import '../logbook/logbook_tab.dart';
+import '../lockers/lockers_tab.dart';
+import '../vendors/vendors_tab.dart';
+import '../analytics/analytics_tab.dart';
+import '../emergency/emergency_sheet.dart';
+
+class ShellScreen extends ConsumerStatefulWidget {
+  const ShellScreen({super.key});
+
+  @override
+  ConsumerState<ShellScreen> createState() => _ShellScreenState();
+}
+
+class _ShellScreenState extends ConsumerState<ShellScreen> {
+  int _currentIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ref.watch(currentUserProvider).value;
+    final isGuard = user?.isGuard == true;
+    final isResident = user?.isResident == true;
+
+    // Define tabs per role
+    final List<Widget> pages = [];
+    final List<BottomNavigationBarItem> navItems = [];
+
+    if (isGuard) {
+      pages.addAll([
+        const HomeTab(),
+        const EntryTab(),
+        const LogbookTab(),
+        const LockersTab(),
+        const VendorsTab(),
+      ]);
+      navItems.addAll(const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          activeIcon: Icon(Icons.dashboard_rounded),
+          label: 'Overview',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.door_front_door_outlined),
+          activeIcon: Icon(Icons.door_front_door_rounded),
+          label: 'Entry',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.history_rounded),
+          activeIcon: Icon(Icons.history_rounded),
+          label: 'Logbook',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.all_inbox_outlined),
+          activeIcon: Icon(Icons.all_inbox_rounded),
+          label: 'Lockers',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.storefront_outlined),
+          activeIcon: Icon(Icons.storefront_rounded),
+          label: 'Vendors',
+        ),
+      ]);
+    } else if (isResident) {
+      pages.addAll([
+        const HomeTab(),
+        const PreRegTab(),
+        const LogbookTab(),
+        const VendorsTab(),
+      ]);
+      navItems.addAll(const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          activeIcon: Icon(Icons.dashboard_rounded),
+          label: 'Overview',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.qr_code_rounded),
+          activeIcon: Icon(Icons.qr_code_2_rounded),
+          label: 'Pre-Register',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.history_rounded),
+          activeIcon: Icon(Icons.history_rounded),
+          label: 'Logbook',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.storefront_outlined),
+          activeIcon: Icon(Icons.storefront_rounded),
+          label: 'Vendors',
+        ),
+      ]);
+    } else {
+      // Admin
+      pages.addAll([
+        const HomeTab(),
+        const LogbookTab(),
+        const LockersTab(),
+        const AnalyticsTab(),
+        const VendorsTab(),
+      ]);
+      navItems.addAll(const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          activeIcon: Icon(Icons.dashboard_rounded),
+          label: 'Overview',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.history_rounded),
+          activeIcon: Icon(Icons.history_rounded),
+          label: 'Logbook',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.all_inbox_outlined),
+          activeIcon: Icon(Icons.all_inbox_rounded),
+          label: 'Lockers',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.insights_rounded),
+          activeIcon: Icon(Icons.insights_rounded),
+          label: 'Analytics',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.storefront_outlined),
+          activeIcon: Icon(Icons.storefront_rounded),
+          label: 'Vendors',
+        ),
+      ]);
+    }
+
+    final safeIndex = _currentIndex < pages.length ? _currentIndex : 0;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: AppColors.brandGradient,
+              ),
+              child: const Icon(Icons.shield_outlined,
+                  size: 18, color: AppColors.darkBg),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              user?.society ?? 'Secure Gate',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'Poppins',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_none_rounded),
+            tooltip: 'Alerts',
+            onPressed: () => context.push('/alerts'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+            onPressed: () => context.push('/settings'),
+          ),
+        ],
+      ),
+      body: pages[safeIndex],
+      floatingActionButton: HoldSosButton(
+        onTrigger: () => showEmergencySheet(context),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: safeIndex,
+        onTap: (index) => setState(() => _currentIndex = index),
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: isGuard
+            ? AppColors.guardPrimary
+            : (isResident
+                ? AppColors.residentPrimary
+                : AppColors.adminPrimary),
+        unselectedItemColor: AppColors.textDarkSecondary,
+        items: navItems,
+      ),
+    );
+  }
+}

@@ -16,6 +16,8 @@ secure_gate.db
 
 # Firebase credentials (never commit this!)
 serviceAccountKey.json
+serviceAccountKey.json.bak
+*.bak
 
 # OS
 .DS_Store
