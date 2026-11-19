@@ -58,20 +58,6 @@ class LocaleNotifier extends Notifier<Locale?> {
 final localeProvider =
     NotifierProvider<LocaleNotifier, Locale?>(LocaleNotifier.new);
 
-class DemoModeNotifier extends Notifier<bool> {
-  @override
-  bool build() => ref.watch(prefsProvider).demoMode;
-
-  Future<void> toggle() async {
-    final next = !state;
-    state = next;
-    await ref.read(prefsProvider).setDemoMode(next);
-  }
-}
-
-final demoModeProvider =
-    NotifierProvider<DemoModeNotifier, bool>(DemoModeNotifier.new);
-
 class ServerUrlNotifier extends Notifier<String> {
   @override
   String build() => ref.watch(prefsProvider).serverUrl;
@@ -93,50 +79,38 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   );
 });
 
-// Repositories
+// Repositories - Real Backend APIs
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  final isDemo = ref.watch(demoModeProvider);
-  final tokenStore = ref.watch(tokenStoreProvider);
-  if (isDemo) return DemoAuthRepository(tokenStore);
   final client = ref.watch(apiClientProvider);
+  final tokenStore = ref.watch(tokenStoreProvider);
   return ApiAuthRepository(client, tokenStore);
 });
 
 final visitorRepositoryProvider = Provider<VisitorRepository>((ref) {
-  final isDemo = ref.watch(demoModeProvider);
-  if (isDemo) return DemoVisitorRepository();
   final client = ref.watch(apiClientProvider);
   final cache = ref.watch(cacheStoreProvider);
   return ApiVisitorRepository(client, cache);
 });
 
 final preRegRepositoryProvider = Provider<PreRegRepository>((ref) {
-  final isDemo = ref.watch(demoModeProvider);
-  if (isDemo) return DemoPreRegRepository();
   final client = ref.watch(apiClientProvider);
   final cache = ref.watch(cacheStoreProvider);
   return ApiPreRegRepository(client, cache);
 });
 
 final lockerRepositoryProvider = Provider<LockerRepository>((ref) {
-  final isDemo = ref.watch(demoModeProvider);
-  if (isDemo) return DemoLockerRepository();
   final client = ref.watch(apiClientProvider);
   final cache = ref.watch(cacheStoreProvider);
   return ApiLockerRepository(client, cache);
 });
 
 final vendorRepositoryProvider = Provider<VendorRepository>((ref) {
-  final isDemo = ref.watch(demoModeProvider);
-  if (isDemo) return DemoVendorRepository();
   final client = ref.watch(apiClientProvider);
   final cache = ref.watch(cacheStoreProvider);
   return ApiVendorRepository(client, cache);
 });
 
 final analyticsRepositoryProvider = Provider<AnalyticsRepository>((ref) {
-  final isDemo = ref.watch(demoModeProvider);
-  if (isDemo) return DemoAnalyticsRepository();
   final client = ref.watch(apiClientProvider);
   final cache = ref.watch(cacheStoreProvider);
   return ApiAnalyticsRepository(client, cache);

@@ -1,7 +1,6 @@
 import '../../core/network/api_client.dart';
 import '../../core/storage/cache_store.dart';
 import '../models/locker.dart';
-import '../demo/demo_data.dart';
 
 abstract class LockerRepository {
   Future<List<Locker>> getLockers();
@@ -49,41 +48,5 @@ class ApiLockerRepository implements LockerRepository {
   @override
   Future<void> releaseLocker(int id) async {
     await _client.post('/lockers/$id/release');
-  }
-}
-
-class DemoLockerRepository implements LockerRepository {
-  @override
-  Future<List<Locker>> getLockers() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return List<Locker>.from(DemoData.lockers);
-  }
-
-  @override
-  Future<String> assignLocker(int id, String resident) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    const code = '7788';
-    final idx = DemoData.lockers.indexWhere((l) => l.id == id);
-    if (idx != -1) {
-      DemoData.lockers[idx] = Locker(
-        id: id,
-        status: 'occupied',
-        resident: resident,
-        code: code,
-      );
-    }
-    return code;
-  }
-
-  @override
-  Future<void> releaseLocker(int id) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    final idx = DemoData.lockers.indexWhere((l) => l.id == id);
-    if (idx != -1) {
-      DemoData.lockers[idx] = Locker(
-        id: id,
-        status: 'available',
-      );
-    }
   }
 }

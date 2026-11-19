@@ -6,7 +6,6 @@ class Prefs {
   static const _keyThemeMode = 'pref_theme_mode';
   static const _keyLocale = 'pref_locale';
   static const _keyBiometric = 'pref_biometric_enabled';
-  static const _keyDemoMode = 'pref_demo_mode';
   static const _keyServerUrl = 'pref_server_url';
   static const _keyFavVendors = 'pref_fav_vendors';
 
@@ -51,12 +50,6 @@ class Prefs {
 
   Future<void> setBiometricEnabled(bool val) async {
     await _prefs.setBool(_keyBiometric, val);
-  }
-
-  bool get demoMode => _prefs.getBool(_keyDemoMode) ?? false;
-
-  Future<void> setDemoMode(bool val) async {
-    await _prefs.setBool(_keyDemoMode, val);
   }
 
   String get serverUrl => _prefs.getString(_keyServerUrl) ?? Env.defaultBaseUrl;

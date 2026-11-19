@@ -1,7 +1,6 @@
 import '../../core/network/api_client.dart';
 import '../../core/storage/cache_store.dart';
 import '../models/pre_registration.dart';
-import '../demo/demo_data.dart';
 
 abstract class PreRegRepository {
   Future<List<PreRegistration>> getPreRegistrations();
@@ -79,52 +78,5 @@ class ApiPreRegRepository implements PreRegRepository {
     final data = res.data as Map<String, dynamic>;
     return PreRegistration.fromJson(
         data['pre_registered'] as Map<String, dynamic>);
-  }
-}
-
-class DemoPreRegRepository implements PreRegRepository {
-  @override
-  Future<List<PreRegistration>> getPreRegistrations() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return List<PreRegistration>.from(DemoData.preRegistrations);
-  }
-
-  @override
-  Future<Map<String, dynamic>> createPreRegistration({
-    required String name,
-    required String phone,
-    required String flat,
-    required String date,
-    required String time,
-    required String purpose,
-  }) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    final prid = 'pr${DateTime.now().millisecondsSinceEpoch % 10000}';
-    const otp = '654321';
-    final entry = PreRegistration(
-      id: prid,
-      name: name,
-      phone: phone,
-      flat: flat,
-      date: date,
-      time: time,
-      purpose: purpose,
-      otp: otp,
-      status: 'pending',
-      createdBy: 'resident_a101',
-      createdAt: DateTime.now().toIso8601String(),
-    );
-    DemoData.preRegistrations.insert(0, entry);
-    return {'entry': entry, 'otp': otp};
-  }
-
-  @override
-  Future<PreRegistration> verifyOtp(String otp) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    final match = DemoData.preRegistrations.firstWhere(
-      (p) => p.otp == otp.trim() && p.isPending,
-      orElse: () => throw Exception('Invalid or already used OTP'),
-    );
-    return match;
   }
 }

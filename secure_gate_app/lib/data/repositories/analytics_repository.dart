@@ -4,7 +4,6 @@ import '../models/stats.dart';
 import '../models/security_alert.dart';
 import '../models/emergency.dart';
 import '../models/blacklist_item.dart';
-import '../demo/demo_data.dart';
 
 abstract class AnalyticsRepository {
   Future<Map<String, dynamic>> getAnalytics();
@@ -153,90 +152,5 @@ class ApiAnalyticsRepository implements AnalyticsRepository {
   @override
   Future<void> deleteBlacklist(int id) async {
     await _client.delete('/blacklist/$id');
-  }
-}
-
-class DemoAnalyticsRepository implements AnalyticsRepository {
-  @override
-  Future<Map<String, dynamic>> getAnalytics() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return {
-      'stats': DemoData.stats,
-      'alerts': List<SecurityAlert>.from(DemoData.alerts),
-    };
-  }
-
-  @override
-  Future<void> ackAlert(String type, String message) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    DemoData.alerts.removeWhere((a) => a.type == type && a.message == message);
-  }
-
-  @override
-  Future<void> ackAllCurrentAlerts() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    DemoData.alerts.clear();
-  }
-
-  @override
-  Future<List<Emergency>> getEmergencies() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return List<Emergency>.from(DemoData.emergencies);
-  }
-
-  @override
-  Future<Emergency> sendEmergency({
-    required String type,
-    String? description,
-    String? triggeredName,
-    String? triggeredFlat,
-  }) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    final em = Emergency(
-      id: 'em${DateTime.now().millisecondsSinceEpoch % 10000}',
-      type: type,
-      description: description ?? '',
-      triggeredBy: 'demo_user',
-      triggeredName: triggeredName ?? 'Demo User',
-      triggeredFlat: triggeredFlat ?? 'Demo Flat',
-      role: 'resident',
-      time: DateTime.now().toIso8601String(),
-    );
-    DemoData.emergencies.insert(0, em);
-    return em;
-  }
-
-  @override
-  Future<void> deleteEmergency(String id) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    DemoData.emergencies.removeWhere((e) => e.id == id);
-  }
-
-  @override
-  Future<List<BlacklistItem>> getBlacklist() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return List<BlacklistItem>.from(DemoData.blacklist);
-  }
-
-  @override
-  Future<void> addBlacklist({
-    required String phone,
-    required String reason,
-  }) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    final item = BlacklistItem(
-      id: DemoData.blacklist.length + 1,
-      phone: phone,
-      reason: reason,
-      addedBy: 'admin',
-      date: DateTime.now().toIso8601String().substring(0, 10),
-    );
-    DemoData.blacklist.add(item);
-  }
-
-  @override
-  Future<void> deleteBlacklist(int id) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    DemoData.blacklist.removeWhere((b) => b.id == id);
   }
 }

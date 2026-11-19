@@ -13,7 +13,6 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
-    final isDemo = ref.watch(demoModeProvider);
     final prefs = ref.watch(prefsProvider);
     final serverUrl = ref.watch(serverUrlProvider);
     final user = ref.watch(currentUserProvider).value;
@@ -161,34 +160,19 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
 
-            // Developer & Connection
-            const SectionHeader(title: 'Developer Options'),
+            // Connection Settings
+            const SectionHeader(title: 'Server Connection'),
             GlassCard(
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(Icons.data_usage_rounded),
-                    title: const Text('Offline Demo Mode'),
-                    subtitle: const Text('Run with mock data (no server)'),
-                    value: isDemo,
-                    onChanged: (_) {
-                      ref.read(demoModeProvider.notifier).toggle();
-                    },
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.dns_outlined),
-                    title: const Text('Backend API URL'),
-                    subtitle: Text(
-                      serverUrl,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: const Icon(Icons.edit_outlined, size: 18),
-                    onTap: () => _showEditServerDialog(context, ref, serverUrl),
-                  ),
-                ],
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.dns_outlined),
+                title: const Text('Backend API URL'),
+                subtitle: Text(
+                  serverUrl,
+                  style: const TextStyle(fontSize: 12),
+                ),
+                trailing: const Icon(Icons.edit_outlined, size: 18),
+                onTap: () => _showEditServerDialog(context, ref, serverUrl),
               ),
             ),
             const SizedBox(height: 28),

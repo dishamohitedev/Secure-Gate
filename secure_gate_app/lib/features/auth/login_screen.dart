@@ -48,23 +48,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _fillDemoCredentials() {
-    switch (widget.role.toLowerCase()) {
-      case 'guard':
-        _usernameController.text = 'guard001';
-        _passwordController.text = 'Guard@123';
-        break;
-      case 'resident':
-        _usernameController.text = 'resident_a101';
-        _passwordController.text = 'Res@123';
-        break;
-      case 'admin':
-        _usernameController.text = 'admin';
-        _passwordController.text = 'Admin@123';
-        break;
-    }
-  }
-
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
@@ -202,20 +185,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _fillDemoCredentials,
-                      icon: const Icon(Icons.flash_on_rounded, size: 16),
-                      label: const Text(
-                        'Fill Demo Account',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
 
                   // Submit
                   Container(
