@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/localization/app_translations.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/user.dart';
@@ -164,14 +165,16 @@ class _UserHeader extends StatelessWidget {
   }
 }
 
-class _StatsGrid extends StatelessWidget {
+class _StatsGrid extends ConsumerWidget {
   final SocietyStats stats;
   final String role;
 
   const _StatsGrid({required this.stats, required this.role});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tr = ref.watch(translationsProvider);
+
     return GridView.count(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -181,25 +184,25 @@ class _StatsGrid extends StatelessWidget {
       childAspectRatio: 1.6,
       children: [
         StatCard(
-          title: 'Active Visitors',
+          title: tr.statActive,
           value: '${stats.activeCount}',
           icon: Icons.people_outline_rounded,
           accentColor: AppColors.success,
         ),
         StatCard(
-          title: "Today's Entries",
+          title: tr.statToday,
           value: '${stats.todayCount}',
           icon: Icons.badge_outlined,
           accentColor: AppColors.primary,
         ),
         StatCard(
-          title: 'Total Logs',
+          title: tr.statTotal,
           value: '${stats.totalCount}',
           icon: Icons.history_rounded,
           accentColor: AppColors.secondary,
         ),
         StatCard(
-          title: 'Security Alerts',
+          title: tr.statAlerts,
           value: '${stats.alertCount}',
           icon: Icons.notifications_active_outlined,
           accentColor:
@@ -215,26 +218,27 @@ class _ResidentApprovalsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final queueAsync = ref.watch(homeWalkinQueueProvider);
+    final tr = ref.watch(translationsProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(
-          title: 'Gate Approvals',
-          actionLabel: 'Refresh',
+          title: tr.gateApprovals,
+          actionLabel: tr.refresh,
           onAction: () => ref.invalidate(homeWalkinQueueProvider),
         ),
         queueAsync.when(
           data: (requests) {
             final pending = requests.where((r) => r.isWaiting).toList();
             if (pending.isEmpty) {
-              return const GlassCard(
+              return GlassCard(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Center(
                     child: Text(
-                      'No pending visitor approvals at the gate.',
-                      style: TextStyle(fontSize: 13, color: AppColors.textDarkSecondary),
+                      tr.noPendingRequests,
+                      style: const TextStyle(fontSize: 13, color: AppColors.textDarkSecondary),
                     ),
                   ),
                 ),
@@ -325,11 +329,12 @@ class _ResidentDeliveriesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lockersAsync = ref.watch(homeLockersProvider);
+    final tr = ref.watch(translationsProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: 'My Delivery Lockers'),
+        SectionHeader(title: tr.smartLockers),
         lockersAsync.when(
           data: (lockers) {
             final myLockers = lockers
@@ -339,13 +344,13 @@ class _ResidentDeliveriesSection extends ConsumerWidget {
                 .toList();
 
             if (myLockers.isEmpty) {
-              return const GlassCard(
+              return GlassCard(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Center(
                     child: Text(
-                      'No packages waiting for collection.',
-                      style: TextStyle(fontSize: 13, color: AppColors.textDarkSecondary),
+                      tr.noPackages,
+                      style: const TextStyle(fontSize: 13, color: AppColors.textDarkSecondary),
                     ),
                   ),
                 ),
@@ -530,11 +535,12 @@ class _RecentEntriesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final visitorsAsync = ref.watch(homeRecentVisitorsProvider);
+    final tr = ref.watch(translationsProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: 'Recent Gate Logs'),
+        SectionHeader(title: tr.recentActivity),
         visitorsAsync.when(
           data: (visitors) {
             final recents = visitors.take(5).toList();

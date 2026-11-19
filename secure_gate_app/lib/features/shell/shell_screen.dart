@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/localization/app_translations.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/hold_sos_button.dart';
@@ -26,6 +27,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider).value;
+    final tr = ref.watch(translationsProvider);
     final isGuard = user?.isGuard == true;
     final isResident = user?.isResident == true;
 
@@ -41,31 +43,31 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         const LockersTab(),
         const VendorsTab(),
       ]);
-      navItems.addAll(const [
+      navItems.addAll([
         BottomNavigationBarItem(
-          icon: Icon(Icons.dashboard_outlined),
-          activeIcon: Icon(Icons.dashboard_rounded),
-          label: 'Overview',
+          icon: const Icon(Icons.dashboard_outlined),
+          activeIcon: const Icon(Icons.dashboard_rounded),
+          label: tr.overview,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.door_front_door_outlined),
-          activeIcon: Icon(Icons.door_front_door_rounded),
-          label: 'Entry',
+          icon: const Icon(Icons.door_front_door_outlined),
+          activeIcon: const Icon(Icons.door_front_door_rounded),
+          label: tr.entry,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.history_rounded),
-          activeIcon: Icon(Icons.history_rounded),
-          label: 'Logbook',
+          icon: const Icon(Icons.history_rounded),
+          activeIcon: const Icon(Icons.history_rounded),
+          label: tr.logbook,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.all_inbox_outlined),
-          activeIcon: Icon(Icons.all_inbox_rounded),
-          label: 'Lockers',
+          icon: const Icon(Icons.all_inbox_outlined),
+          activeIcon: const Icon(Icons.all_inbox_rounded),
+          label: tr.lockers,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.storefront_outlined),
-          activeIcon: Icon(Icons.storefront_rounded),
-          label: 'Vendors',
+          icon: const Icon(Icons.storefront_outlined),
+          activeIcon: const Icon(Icons.storefront_rounded),
+          label: tr.vendors,
         ),
       ]);
     } else if (isResident) {
@@ -75,26 +77,26 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         const LogbookTab(),
         const VendorsTab(),
       ]);
-      navItems.addAll(const [
+      navItems.addAll([
         BottomNavigationBarItem(
-          icon: Icon(Icons.dashboard_outlined),
-          activeIcon: Icon(Icons.dashboard_rounded),
-          label: 'Overview',
+          icon: const Icon(Icons.dashboard_outlined),
+          activeIcon: const Icon(Icons.dashboard_rounded),
+          label: tr.overview,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.qr_code_rounded),
-          activeIcon: Icon(Icons.qr_code_2_rounded),
-          label: 'Pre-Register',
+          icon: const Icon(Icons.qr_code_rounded),
+          activeIcon: const Icon(Icons.qr_code_2_rounded),
+          label: tr.preRegister,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.history_rounded),
-          activeIcon: Icon(Icons.history_rounded),
-          label: 'Logbook',
+          icon: const Icon(Icons.history_rounded),
+          activeIcon: const Icon(Icons.history_rounded),
+          label: tr.logbook,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.storefront_outlined),
-          activeIcon: Icon(Icons.storefront_rounded),
-          label: 'Vendors',
+          icon: const Icon(Icons.storefront_outlined),
+          activeIcon: const Icon(Icons.storefront_rounded),
+          label: tr.vendors,
         ),
       ]);
     } else {
@@ -106,31 +108,31 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         const AnalyticsTab(),
         const VendorsTab(),
       ]);
-      navItems.addAll(const [
+      navItems.addAll([
         BottomNavigationBarItem(
-          icon: Icon(Icons.dashboard_outlined),
-          activeIcon: Icon(Icons.dashboard_rounded),
-          label: 'Overview',
+          icon: const Icon(Icons.dashboard_outlined),
+          activeIcon: const Icon(Icons.dashboard_rounded),
+          label: tr.overview,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.history_rounded),
-          activeIcon: Icon(Icons.history_rounded),
-          label: 'Logbook',
+          icon: const Icon(Icons.history_rounded),
+          activeIcon: const Icon(Icons.history_rounded),
+          label: tr.logbook,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.all_inbox_outlined),
-          activeIcon: Icon(Icons.all_inbox_rounded),
-          label: 'Lockers',
+          icon: const Icon(Icons.all_inbox_outlined),
+          activeIcon: const Icon(Icons.all_inbox_rounded),
+          label: tr.lockers,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.insights_rounded),
-          activeIcon: Icon(Icons.insights_rounded),
-          label: 'Analytics',
+          icon: const Icon(Icons.insights_rounded),
+          activeIcon: const Icon(Icons.insights_rounded),
+          label: tr.analytics,
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.storefront_outlined),
-          activeIcon: Icon(Icons.storefront_rounded),
-          label: 'Vendors',
+          icon: const Icon(Icons.storefront_outlined),
+          activeIcon: const Icon(Icons.storefront_rounded),
+          label: tr.vendors,
         ),
       ]);
     }

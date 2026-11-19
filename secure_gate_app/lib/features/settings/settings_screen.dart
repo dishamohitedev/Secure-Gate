@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/localization/app_translations.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories/providers.dart';
-import '../../shared/dialogs/server_config_dialog.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/section_header.dart';
 
@@ -15,12 +15,12 @@ class SettingsScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
     final prefs = ref.watch(prefsProvider);
-    final serverUrl = ref.watch(serverUrlProvider);
     final user = ref.watch(currentUserProvider).value;
+    final tr = ref.watch(translationsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('App Settings'),
+        title: Text(tr.settings),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -50,7 +50,7 @@ class SettingsScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user?.name ?? 'Secure Gate User',
+                          user?.name ?? tr.appName,
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -72,7 +72,7 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 20),
 
             // Appearance & Themes
-            const SectionHeader(title: 'Appearance'),
+            SectionHeader(title: tr.appearance),
             GlassCard(
               child: Column(
                 children: [
@@ -108,7 +108,7 @@ class SettingsScreen extends ConsumerWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.translate_rounded),
-                    title: const Text('Language (भाषा)'),
+                    title: Text(tr.language),
                     trailing: DropdownButton<String>(
                       value: locale?.languageCode ?? 'en',
                       underline: const SizedBox.shrink(),
@@ -141,14 +141,14 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 20),
 
             // Security Settings
-            const SectionHeader(title: 'Security & Privacy'),
+            SectionHeader(title: tr.securityPrivacy),
             GlassCard(
               child: Column(
                 children: [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     secondary: const Icon(Icons.fingerprint_rounded),
-                    title: const Text('Biometric App Lock'),
+                    title: Text(tr.biometricLock),
                     subtitle: const Text('Require Face ID / Fingerprint'),
                     value: prefs.biometricEnabled,
                     onChanged: (val) async {
@@ -157,23 +157,6 @@ class SettingsScreen extends ConsumerWidget {
                     },
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Connection Settings
-            const SectionHeader(title: 'Server Connection'),
-            GlassCard(
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.dns_outlined),
-                title: const Text('Backend API URL'),
-                subtitle: Text(
-                  serverUrl,
-                  style: const TextStyle(fontSize: 12),
-                ),
-                trailing: const Icon(Icons.edit_outlined, size: 18),
-                onTap: () => showServerConfigDialog(context),
               ),
             ),
             const SizedBox(height: 28),
@@ -185,7 +168,7 @@ class SettingsScreen extends ConsumerWidget {
                 if (context.mounted) context.go('/welcome');
               },
               icon: const Icon(Icons.logout_rounded),
-              label: const Text('Sign Out'),
+              label: Text(tr.logout),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.error.withValues(alpha: 0.15),
                 foregroundColor: AppColors.error,

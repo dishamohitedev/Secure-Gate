@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/localization/app_translations.dart';
 import '../../core/theme/tokens.dart';
 import '../../shared/widgets/orb_background.dart';
 import '../../shared/widgets/shield_logo.dart';
 import '../../shared/widgets/glass_card.dart';
 
-class WelcomeScreen extends StatelessWidget {
+class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tr = ref.watch(translationsProvider);
+
     return Scaffold(
       body: OrbBackground(
         child: SafeArea(
@@ -26,9 +30,9 @@ class WelcomeScreen extends StatelessWidget {
                 Center(
                   child: Column(
                     children: [
-                      const Text(
-                        'Secure Gate',
-                        style: TextStyle(
+                      Text(
+                        tr.appName,
+                        style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'Poppins',
@@ -36,7 +40,7 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Choose your role to continue',
+                        tr.chooseRole,
                         style: TextStyle(
                           fontSize: 14,
                           color: Theme.of(context).brightness ==
@@ -53,7 +57,7 @@ class WelcomeScreen extends StatelessWidget {
 
                 // Role Options
                 _RoleCard(
-                  title: 'Security Guard',
+                  title: tr.securityGuard,
                   icon: Icons.security_rounded,
                   gradient: AppColors.guardGradient,
                   onTap: () => context.push('/login/guard'),
@@ -61,7 +65,7 @@ class WelcomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
 
                 _RoleCard(
-                  title: 'Society Resident',
+                  title: tr.societyResident,
                   icon: Icons.home_rounded,
                   gradient: AppColors.residentGradient,
                   onTap: () => context.push('/login/resident'),
@@ -69,7 +73,7 @@ class WelcomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
 
                 _RoleCard(
-                  title: 'Society Admin',
+                  title: tr.societyAdmin,
                   icon: Icons.admin_panel_settings_rounded,
                   gradient: AppColors.adminGradient,
                   onTap: () => context.push('/login/admin'),
@@ -78,7 +82,7 @@ class WelcomeScreen extends StatelessWidget {
                 const Spacer(flex: 1),
                 Center(
                   child: Text(
-                    'Smart Society & Gate Management',
+                    tr.tagline,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,

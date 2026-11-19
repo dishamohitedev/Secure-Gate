@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/localization/app_translations.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/validators.dart';
@@ -104,6 +105,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tr = ref.watch(translationsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -175,10 +177,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   // Username
                   TextFormField(
                     controller: _usernameController,
-                    validator: (v) => Validators.required(v, 'Username'),
-                    decoration: const InputDecoration(
-                      labelText: 'Username',
-                      prefixIcon: Icon(Icons.person_outline_rounded),
+                    validator: (v) => Validators.required(v, tr.username),
+                    decoration: InputDecoration(
+                      labelText: tr.username,
+                      prefixIcon: const Icon(Icons.person_outline_rounded),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -187,9 +189,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
-                    validator: (v) => Validators.required(v, 'Password'),
+                    validator: (v) => Validators.required(v, tr.password),
                     decoration: InputDecoration(
-                      labelText: 'Password',
+                      labelText: tr.password,
                       prefixIcon: const Icon(Icons.lock_outline_rounded),
                       suffixIcon: IconButton(
                         icon: Icon(_obscurePassword
@@ -233,9 +235,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'Sign In',
-                              style: TextStyle(
+                          : Text(
+                              tr.login,
+                              style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
