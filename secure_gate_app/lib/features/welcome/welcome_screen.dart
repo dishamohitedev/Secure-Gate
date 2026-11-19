@@ -39,7 +39,7 @@ class WelcomeScreen extends ConsumerWidget {
                         ),
                       );
                     },
-                    child: const ShieldLogo(size: 80),
+                    child: const ShieldLogo(size: 92),
                   ),
                 ),
                 const SizedBox(height: 20),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/tokens.dart';
 
 class ShieldLogo extends StatelessWidget {
   final double size;
@@ -17,21 +16,22 @@ class ShieldLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: AppColors.brandGradient,
+        borderRadius: BorderRadius.circular(size * 0.22),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.35),
-            blurRadius: size * 0.35,
-            spreadRadius: 2,
+            color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
+            blurRadius: size * 0.3,
+            spreadRadius: 1,
           ),
         ],
       ),
-      child: Center(
-        child: Icon(
-          Icons.shield_outlined,
-          color: AppColors.darkBg,
-          size: size * 0.55,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.22),
+        child: Image.asset(
+          'assets/icon/app_logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
         ),
       ),
     );

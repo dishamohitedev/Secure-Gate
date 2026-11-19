@@ -6,11 +6,12 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
 
     <application
-        android:label="secure_gate"
+        android:label="Secure Gate"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
+            android:label="Secure Gate"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

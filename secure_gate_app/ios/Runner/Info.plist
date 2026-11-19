@@ -18,8 +18,10 @@
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
+		<key>CFBundleDisplayName</key>
+		<string>Secure Gate</string>
 		<key>CFBundleName</key>
-		<string>secure_gate</string>
+		<string>Secure Gate</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>
