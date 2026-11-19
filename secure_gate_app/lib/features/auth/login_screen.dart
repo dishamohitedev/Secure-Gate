@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/network/api_exception.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/validators.dart';
 import '../../data/repositories/providers.dart';
@@ -48,6 +49,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  (String, String) get _defaultCredentials {
+    switch (widget.role.toLowerCase()) {
+      case 'guard':
+        return ('guard001', 'Guard@123');
+      case 'resident':
+        return ('resident_a101', 'Res@123');
+      case 'admin':
+        return ('admin', 'Admin@123');
+      default:
+        return ('', '');
+    }
+  }
+
+  void _showErrorSnackBar(Object err) {
+    final msg = err is ApiException ? err.message : err.toString();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: AppColors.error,
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
+
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
@@ -64,22 +89,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       } else {
         final err = ref.read(currentUserProvider).error;
         if (mounted && err != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(err.toString()),
-              backgroundColor: AppColors.error,
-            ),
-          );
+          _showErrorSnackBar(err);
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString()),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        _showErrorSnackBar(e);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -225,6 +240,115 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Role Credentials Card
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.darkCard.withValues(alpha: 0.7)
+                          : AppColors.lightCard.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      border: Border.all(
+                        color: _roleGradient.colors.first.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.vpn_key_outlined,
+                              size: 16,
+                              color: _roleGradient.colors.first,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Login Credentials',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: _roleGradient.colors.first,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                            const Spacer(),
+                            InkWell(
+                              onTap: () {
+                                final creds = _defaultCredentials;
+                                _usernameController.text = creds.$1;
+                                _passwordController.text = creds.$2;
+                              },
+                              borderRadius: BorderRadius.circular(4),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                child: Text(
+                                  'Tap to autofill',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: _roleGradient.colors.first,
+                                    decoration: TextDecoration.underline,
+                                    fontFamily: 'Poppins',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Text(
+                              'Username: ',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: isDark
+                                    ? AppColors.textDarkSecondary
+                                    : AppColors.textLightSecondary,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                            SelectableText(
+                              _defaultCredentials.$1,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(
+                              'Password: ',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: isDark
+                                    ? AppColors.textDarkSecondary
+                                    : AppColors.textLightSecondary,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                            SelectableText(
+                              _defaultCredentials.$2,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ],

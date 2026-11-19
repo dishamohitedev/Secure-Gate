@@ -75,7 +75,10 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   final tokenStore = ref.watch(tokenStoreProvider);
   return ApiClient(
     tokenStore: tokenStore,
-    getBaseUrl: () => ref.watch(serverUrlProvider),
+    getBaseUrl: () => ref.read(serverUrlProvider),
+    onBaseUrlChanged: (newUrl) {
+      ref.read(serverUrlProvider.notifier).setUrl(newUrl);
+    },
   );
 });
 

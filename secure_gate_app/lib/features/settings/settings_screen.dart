@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories/providers.dart';
+import '../../shared/dialogs/server_config_dialog.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/section_header.dart';
 
@@ -172,7 +173,7 @@ class SettingsScreen extends ConsumerWidget {
                   style: const TextStyle(fontSize: 12),
                 ),
                 trailing: const Icon(Icons.edit_outlined, size: 18),
-                onTap: () => _showEditServerDialog(context, ref, serverUrl),
+                onTap: () => showServerConfigDialog(context),
               ),
             ),
             const SizedBox(height: 28),
@@ -194,49 +195,6 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-
-  void _showEditServerDialog(
-      BuildContext context, WidgetRef ref, String currentUrl) {
-    final ctrl = TextEditingController(text: currentUrl);
-
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: const Text('Set Backend URL'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Change the backend IP without rebuilding the app (e.g., http://192.168.1.100:5000/api)',
-                style: TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: ctrl,
-                decoration: const InputDecoration(
-                  labelText: 'API Base URL',
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                ref.read(serverUrlProvider.notifier).setUrl(ctrl.text);
-                Navigator.pop(ctx);
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
     );
   }
 }
