@@ -28,6 +28,30 @@ class PreRegistration {
   bool get isPending => status == 'pending';
   bool get isUsed => status == 'used';
 
+  DateTime? get expectedDateTime {
+    try {
+      final parts = date.split('-');
+      final timeParts = time.split(':');
+      if (parts.length == 3 && timeParts.length >= 2) {
+        return DateTime(
+          int.parse(parts[0]),
+          int.parse(parts[1]),
+          int.parse(parts[2]),
+          int.parse(timeParts[0]),
+          int.parse(timeParts[1]),
+        );
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  bool get isExpired {
+    if (!isPending) return false;
+    final dt = expectedDateTime;
+    if (dt == null) return false;
+    return DateTime.now().isAfter(dt.add(const Duration(hours: 2)));
+  }
+
   factory PreRegistration.fromJson(Map<String, dynamic> json) {
     return PreRegistration(
       id: (json['id'] ?? '').toString(),

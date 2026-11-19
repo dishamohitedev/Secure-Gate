@@ -46,7 +46,7 @@ class LockersTab extends ConsumerWidget {
                     crossAxisCount: 2,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 0.95,
+                    childAspectRatio: 0.88,
                   ),
                   itemCount: lockers.length,
                   itemBuilder: (context, index) {
@@ -56,7 +56,7 @@ class LockersTab extends ConsumerWidget {
                             user?.flat.toUpperCase();
 
                     return GlassCard(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(12),
                       borderColor: l.isOccupied
                           ? (isMyFlat ? AppColors.primary : AppColors.warning)
                           : AppColors.success.withValues(alpha: 0.5),
@@ -68,14 +68,19 @@ class LockersTab extends ConsumerWidget {
                             mainAxisAlignment:
                                 MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Locker #${l.id}',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  fontFamily: 'Poppins',
+                              Expanded(
+                                child: Text(
+                                  'Locker #${l.id}',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'Poppins',
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                              const SizedBox(width: 4),
                               StatusBadge(status: l.status),
                             ],
                           ),

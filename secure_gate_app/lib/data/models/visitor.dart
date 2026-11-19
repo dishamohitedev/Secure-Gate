@@ -1,3 +1,5 @@
+enum VisitorStatus { inside, leftFlat, exited }
+
 class Visitor {
   final String id;
   final String name;
@@ -28,6 +30,12 @@ class Visitor {
   bool get isActive => status == 'active';
   bool get hasLeftFlat => leftFlatTime != null && leftFlatTime!.isNotEmpty;
   bool get hasExited => exitTime != null && exitTime!.isNotEmpty;
+
+  VisitorStatus get visitorStatus => (status == 'exited' || hasExited)
+      ? VisitorStatus.exited
+      : hasLeftFlat
+          ? VisitorStatus.leftFlat
+          : VisitorStatus.inside;
 
   factory Visitor.fromJson(Map<String, dynamic> json) {
     return Visitor(

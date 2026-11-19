@@ -10,8 +10,8 @@ class Validators {
     if (val == null || val.trim().isEmpty) {
       return 'Phone number is required';
     }
-    final digits = val.replaceAll(RegExp(r'\D'), '');
-    if (digits.length != 10) {
+    final clean = val.trim();
+    if (!RegExp(r'^\d{10}$').hasMatch(clean)) {
       return 'Phone number must be exactly 10 digits';
     }
     return null;

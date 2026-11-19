@@ -77,6 +77,9 @@ class Vendor {
     return sum / ratings.length;
   }
 
+  int get trustScore => calcTrust(this);
+  String get trustScoreLabel => trustLabel(trustScore);
+
   factory Vendor.fromJson(Map<String, dynamic> json) {
     final rawRatings = json['ratings'];
     List<int> parsedRatings = [];
@@ -162,3 +165,15 @@ class Vendor {
     );
   }
 }
+
+int calcTrust(Vendor v) {
+  if (v.ratings.isEmpty) return 40;
+  final avg = v.ratings.reduce((a, b) => a + b) / v.ratings.length;
+  final base = (avg / 5) * 78;
+  final visitBonus = (v.visits / 4).clamp(0, 4) * 4;
+  final verifiedBonus = v.verified ? 6 : 0;
+  return (base + visitBonus + verifiedBonus).round().clamp(0, 100);
+}
+
+String trustLabel(int s) =>
+    s >= 90 ? 'Excellent' : s >= 70 ? 'Good' : s >= 50 ? 'Fair' : 'Poor';

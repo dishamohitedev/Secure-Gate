@@ -19,6 +19,22 @@ class SecurityAlert {
   bool get isHigh => severity == 'high';
   bool get isMedium => severity == 'medium';
 
+  int get severityWeight {
+    switch (severity.toLowerCase()) {
+      case 'critical':
+        return 3;
+      case 'high':
+        return 2;
+      case 'medium':
+        return 1;
+      default:
+        return 0;
+    }
+  }
+
+  static int compareSeverity(SecurityAlert a, SecurityAlert b) =>
+      b.severityWeight.compareTo(a.severityWeight);
+
   factory SecurityAlert.fromJson(Map<String, dynamic> json) {
     final rawFlats = json['flats'];
     List<String> parsedFlats = [];
