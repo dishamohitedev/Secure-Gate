@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/localization/app_translations.dart';
+import '../../core/notifications/alerts_manager.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/hold_sos_button.dart';
@@ -176,10 +177,34 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none_rounded),
-            tooltip: 'Alerts',
-            onPressed: () => context.push('/alerts'),
+          Consumer(
+            builder: (context, ref, child) {
+              final alertsState = ref.watch(alertsManagerProvider);
+              final unread = alertsState.totalUnreadCount;
+
+              return IconButton(
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text(
+                    unread > 99 ? '99+' : unread.toString(),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  backgroundColor: AppColors.error,
+                  child: Icon(
+                    unread > 0
+                        ? Icons.notifications_active_rounded
+                        : Icons.notifications_none_rounded,
+                    color: unread > 0 ? AppColors.error : null,
+                  ),
+                ),
+                tooltip: 'Alerts',
+                onPressed: () => context.push('/alerts'),
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),

@@ -1,6 +1,6 @@
 class Emergency {
   final String id;
-  final String type; // 'security', 'fire', 'medical', 'intrusion', 'other'
+  final String type; // 'security', 'fire', 'medical', 'gas_leak', 'electrical', 'other'
   final String description;
   final String? triggeredBy;
   final String? triggeredName;

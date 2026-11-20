@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/notifications/alerts_manager.dart';
+import '../../core/notifications/notification_service.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/repositories/providers.dart';
 
@@ -30,11 +32,36 @@ class _EmergencySheetContentState
   bool _isSending = false;
 
   final List<Map<String, dynamic>> _types = [
-    {'type': 'security', 'label': 'Security Breach', 'icon': Icons.shield_outlined},
-    {'type': 'fire', 'label': 'Fire Hazard', 'icon': Icons.local_fire_department_outlined},
-    {'type': 'medical', 'label': 'Medical Emergency', 'icon': Icons.medical_services_outlined},
-    {'type': 'intrusion', 'label': 'Trespassing', 'icon': Icons.door_sliding_outlined},
-    {'type': 'other', 'label': 'Other Urgency', 'icon': Icons.warning_amber_rounded},
+    {
+      'type': 'security',
+      'label': 'Security Threat',
+      'icon': Icons.shield_outlined,
+    },
+    {
+      'type': 'fire',
+      'label': 'Fire Hazard',
+      'icon': Icons.local_fire_department_outlined,
+    },
+    {
+      'type': 'medical',
+      'label': 'Medical Emergency',
+      'icon': Icons.medical_services_outlined,
+    },
+    {
+      'type': 'gas_leak',
+      'label': 'Gas Leak',
+      'icon': Icons.propane_tank_outlined,
+    },
+    {
+      'type': 'electrical',
+      'label': 'Electrical Hazard',
+      'icon': Icons.bolt_outlined,
+    },
+    {
+      'type': 'other',
+      'label': 'Other',
+      'icon': Icons.warning_amber_rounded,
+    },
   ];
 
   Future<void> _sendEmergency() async {
@@ -48,6 +75,18 @@ class _EmergencySheetContentState
         triggeredName: user?.name,
         triggeredFlat: user?.flat,
       );
+      // Immediately refresh alerts manager and pop up local push notification
+      await ref.read(alertsManagerProvider.notifier).fetchAlerts(showNotification: false);
+      try {
+        final typeLabel = _selectedType.toUpperCase().replaceAll('_', ' ');
+        await NotificationService().showNotification(
+          id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          title: '🚨 SOS ALERT: $typeLabel',
+          body: _descController.text.trim().isNotEmpty
+              ? _descController.text.trim()
+              : 'Emergency SOS broadcasted successfully.',
+        );
+      } catch (_) {}
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(

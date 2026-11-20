@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/notifications/alerts_manager.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/security_alert.dart';
@@ -38,6 +39,19 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    // Mark the initially selected tab's items as seen
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(alertsManagerProvider.notifier).markAnomaliesSeen();
+    });
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        if (_tabController.index == 0) {
+          ref.read(alertsManagerProvider.notifier).markAnomaliesSeen();
+        } else {
+          ref.read(alertsManagerProvider.notifier).markEmergenciesSeen();
+        }
+      }
+    });
   }
 
   @override
@@ -51,6 +65,9 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
     final alertsAsync = ref.watch(alertsDataProvider);
     final emergenciesAsync = ref.watch(emergenciesProvider);
     final user = ref.watch(currentUserProvider).value;
+    final alertsState = ref.watch(alertsManagerProvider);
+    final unreadAnomalies = alertsState.unreadAnomalyCount;
+    final unreadEmergencies = alertsState.unreadEmergencyCount;
 
     return Scaffold(
       appBar: AppBar(
@@ -64,9 +81,62 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.primary,
-          tabs: const [
-            Tab(text: 'AI Anomalies'),
-            Tab(text: 'SOS Emergencies'),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+          tabs: [
+            Tab(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('AI Anomalies', style: TextStyle(fontSize: 13)),
+                  if (unreadAnomalies > 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: AppColors.error,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        unreadAnomalies > 99 ? '99+' : unreadAnomalies.toString(),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Tab(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('SOS Emergencies', style: TextStyle(fontSize: 13)),
+                  if (unreadEmergencies > 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: AppColors.error,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        unreadEmergencies > 99 ? '99+' : unreadEmergencies.toString(),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -217,50 +287,52 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
                     // Police / Ambulance 112 quick dial banner
                     GlassCard(
                       borderColor: AppColors.error,
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Row(
-                            children: [
-                              Icon(Icons.phone_in_talk_rounded,
-                                  color: AppColors.error, size: 24),
-                              SizedBox(width: 12),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Emergency Hotline: 112',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                          const Icon(Icons.phone_in_talk_rounded,
+                              color: AppColors.error, size: 22),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Emergency Hotline: 112',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
                                   ),
-                                  Text(
-                                    'National Police, Fire & Ambulance',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: AppColors.textDarkSecondary,
-                                    ),
+                                ),
+                                Text(
+                                  'Police, Fire & Ambulance',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textDarkSecondary,
                                   ),
-                                ],
-                              ),
-                            ],
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
                           ),
-                          ElevatedButton(
+                          const SizedBox(width: 8),
+                          ElevatedButton.icon(
                             onPressed: () async {
                               final url = Uri.parse('tel:112');
                               if (await canLaunchUrl(url)) {
                                 await launchUrl(url);
                               }
                             },
+                            icon: const Icon(Icons.call, size: 14),
+                            label: const Text('112', style: TextStyle(fontWeight: FontWeight.bold)),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.error,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 8),
+                                  horizontal: 10, vertical: 6),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            child: const Text('Call 112'),
                           ),
                         ],
                       ),
