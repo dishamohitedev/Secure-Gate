@@ -7,6 +7,7 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../home/home_tab.dart';
 
 class LogbookSearchNotifier extends Notifier<String> {
   @override
@@ -128,6 +129,12 @@ class LogbookTab extends ConsumerWidget {
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
                     final v = filtered[index];
+                    final effectiveStatus = v.hasExited
+                        ? 'exited'
+                        : v.hasLeftFlat
+                            ? 'left_flat'
+                            : v.status;
+
                     return GlassCard(
                       margin: const EdgeInsets.only(bottom: 10),
                       onTap: () => _showVisitorSheet(context, ref, v, user),
@@ -145,7 +152,7 @@ class LogbookTab extends ConsumerWidget {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              StatusBadge(status: v.status),
+                              StatusBadge(status: effectiveStatus),
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -186,6 +193,82 @@ class LogbookTab extends ConsumerWidget {
                                 ),
                             ],
                           ),
+                          if (v.isActive) ...[
+                            const SizedBox(height: 12),
+                            if (user?.isResident == true && !v.hasLeftFlat)
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  onPressed: () async {
+                                    final repo =
+                                        ref.read(visitorRepositoryProvider);
+                                    await repo.markLeftFlat(v.id);
+                                    ref.invalidate(logbookVisitorsProvider);
+                                    ref.invalidate(homeRecentVisitorsProvider);
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                              '${v.name} marked as left flat!'),
+                                          backgroundColor: AppColors.success,
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  icon: const Icon(
+                                      Icons.directions_walk_rounded,
+                                      size: 16),
+                                  label: const Text(
+                                      'Mark Visitor Left My Flat'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.warning,
+                                    foregroundColor: Colors.black,
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
+                                    elevation: 0,
+                                  ),
+                                ),
+                              ),
+                            if ((user?.isGuard == true ||
+                                user?.isAdmin == true))
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton.icon(
+                                  onPressed: () async {
+                                    final repo =
+                                        ref.read(visitorRepositoryProvider);
+                                    await repo.confirmExit(v.id);
+                                    ref.invalidate(logbookVisitorsProvider);
+                                    ref.invalidate(homeRecentVisitorsProvider);
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                              'Gate exit confirmed for ${v.name}!'),
+                                          backgroundColor: AppColors.success,
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  icon: const Icon(Icons.logout_rounded,
+                                      size: 16),
+                                  label: const Text('Confirm Gate Exit'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: v.hasLeftFlat
+                                        ? const Color(0xFF00E5BE)
+                                        : AppColors.guardPrimary,
+                                    foregroundColor: v.hasLeftFlat
+                                        ? Colors.black
+                                        : Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
+                                    elevation: 0,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ],
                       ),
                     );

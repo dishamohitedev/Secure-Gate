@@ -8,7 +8,6 @@ import '../../data/models/walkin_request.dart';
 import '../../data/models/pre_registration.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/glass_card.dart';
-import '../../shared/widgets/otp_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/section_header.dart';
 
@@ -42,9 +41,6 @@ class _EntryTabState extends ConsumerState<EntryTab>
   final _otpController = TextEditingController();
   bool _isVerifyingOtp = false;
   PreRegistration? _verifiedPreReg;
-
-  // Generated OTP from entry grant
-  String? _grantedOtp;
 
   @override
   void initState() {
@@ -136,7 +132,7 @@ class _EntryTabState extends ConsumerState<EntryTab>
     if (_verifiedPreReg == null) return;
     try {
       final repo = ref.read(visitorRepositoryProvider);
-      final res = await repo.addVisitor(
+      await repo.addVisitor(
         name: _verifiedPreReg!.name,
         phone: _verifiedPreReg!.phone,
         flat: _verifiedPreReg!.flat,
@@ -145,7 +141,6 @@ class _EntryTabState extends ConsumerState<EntryTab>
       );
 
       setState(() {
-        _grantedOtp = res['otp']?.toString();
         _verifiedPreReg = null;
         _otpController.clear();
       });
@@ -206,11 +201,6 @@ class _EntryTabState extends ConsumerState<EntryTab>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_grantedOtp != null) ...[
-            OtpCard(otp: _grantedOtp!, label: 'VISITOR ENTERED GATE PASS'),
-            const SizedBox(height: 16),
-          ],
-
           // Walk-in form
           GlassCard(
             child: Form(
@@ -357,12 +347,17 @@ class _EntryTabState extends ConsumerState<EntryTab>
                               onPressed: () async {
                                 final repo =
                                     ref.read(visitorRepositoryProvider);
-                                final res =
-                                    await repo.grantWalkinEntry(req.id);
-                                setState(() {
-                                  _grantedOtp = res['otp']?.toString();
-                                });
+                                await repo.grantWalkinEntry(req.id);
                                 ref.invalidate(entryQueueProvider);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                          'Gate entry granted for ${req.name}!'),
+                                      backgroundColor: AppColors.success,
+                                    ),
+                                  );
+                                }
                               },
                               icon: const Icon(Icons.check_circle_outline),
                               label: const Text('Grant Gate Entry'),

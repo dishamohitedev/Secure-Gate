@@ -18,6 +18,13 @@ class StatusBadge extends StatelessWidget {
         fg = const Color(0xFF00E5BE);
         label = 'ACTIVE';
         break;
+      case 'left_flat':
+      case 'left flat':
+      case 'departing':
+        bg = AppColors.warning.withValues(alpha: 0.2);
+        fg = AppColors.warning;
+        label = 'LEFT FLAT';
+        break;
       case 'exited':
         bg = AppColors.textDarkSecondary.withValues(alpha: 0.15);
         fg = AppColors.textDarkSecondary;

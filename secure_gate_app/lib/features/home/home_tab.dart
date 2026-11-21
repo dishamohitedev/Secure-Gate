@@ -15,6 +15,7 @@ import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../logbook/logbook_tab.dart';
 
 // Home state providers
 final homeStatsProvider = FutureProvider<SocietyStats>((ref) async {
@@ -82,6 +83,8 @@ class HomeTab extends ConsumerWidget {
               _ResidentApprovalsSection(),
               const SizedBox(height: 16),
               _ResidentDeliveriesSection(flat: user?.flat ?? ''),
+              const SizedBox(height: 16),
+              _RecentEntriesSection(),
             ] else if (user?.isGuard == true) ...[
               _GuardQuickActions(),
               const SizedBox(height: 10),
@@ -645,13 +648,18 @@ class _RecentEntriesSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final visitorsAsync = ref.watch(homeRecentVisitorsProvider);
+    final user = ref.watch(currentUserProvider).value;
     final tr = ref.watch(translationsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title: tr.recentActivity),
+        SectionHeader(
+          title: tr.recentActivity,
+          actionLabel: tr.refresh,
+          onAction: () => ref.invalidate(homeRecentVisitorsProvider),
+        ),
         visitorsAsync.when(
           data: (visitors) {
             final recents = visitors.take(5).toList();
@@ -664,19 +672,29 @@ class _RecentEntriesSection extends ConsumerWidget {
             }
             return Column(
               children: recents.map((v) {
+                final effectiveStatus = v.hasExited
+                    ? 'exited'
+                    : v.hasLeftFlat
+                        ? 'left_flat'
+                        : v.status;
+
                 return GlassCard(
                   margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(
                     children: [
                       // Flat pill badge with cyan border
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF00E5BE).withValues(alpha: isDark ? 0.12 : 0.1),
+                          color: const Color(0xFF00E5BE)
+                              .withValues(alpha: isDark ? 0.12 : 0.1),
                           borderRadius: BorderRadius.circular(AppRadii.pill),
                           border: Border.all(
-                            color: const Color(0xFF00E5BE).withValues(alpha: 0.4),
+                            color:
+                                const Color(0xFF00E5BE).withValues(alpha: 0.4),
                             width: 1,
                           ),
                         ),
@@ -706,18 +724,98 @@ class _RecentEntriesSection extends ConsumerWidget {
                             ),
                             const SizedBox(height: 1),
                             Text(
-                              '${v.purpose} • ${Formatters.relativeTime(v.entryTime)}',
+                              v.hasLeftFlat && !v.hasExited
+                                  ? '${v.purpose} • Departing (Left Flat)'
+                                  : '${v.purpose} • ${Formatters.relativeTime(v.entryTime)}',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: isDark
-                                    ? AppColors.textDarkSecondary
-                                    : AppColors.textLightSecondary,
+                                color: v.hasLeftFlat && !v.hasExited
+                                    ? AppColors.warning
+                                    : (isDark
+                                        ? AppColors.textDarkSecondary
+                                        : AppColors.textLightSecondary),
+                                fontWeight: v.hasLeftFlat && !v.hasExited
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      StatusBadge(status: v.status),
+                      const SizedBox(width: 8),
+
+                      // Action button or status badge
+                      if (v.isActive &&
+                          user?.isResident == true &&
+                          !v.hasLeftFlat)
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            final repo = ref.read(visitorRepositoryProvider);
+                            await repo.markLeftFlat(v.id);
+                            ref.invalidate(homeRecentVisitorsProvider);
+                            ref.invalidate(homeStatsProvider);
+                            ref.invalidate(logbookVisitorsProvider);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content:
+                                      Text('${v.name} marked as left flat!'),
+                                  backgroundColor: AppColors.success,
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.directions_walk_rounded,
+                              size: 14),
+                          label: const Text('Left Flat',
+                              style: TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w700)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.warning,
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 0),
+                            minimumSize: const Size(0, 32),
+                            elevation: 0,
+                          ),
+                        )
+                      else if (v.isActive &&
+                          (user?.isGuard == true || user?.isAdmin == true))
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            final repo = ref.read(visitorRepositoryProvider);
+                            await repo.confirmExit(v.id);
+                            ref.invalidate(homeRecentVisitorsProvider);
+                            ref.invalidate(homeStatsProvider);
+                            ref.invalidate(logbookVisitorsProvider);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                      'Gate exit confirmed for ${v.name}!'),
+                                  backgroundColor: AppColors.success,
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.logout_rounded, size: 14),
+                          label: const Text('Confirm Exit',
+                              style: TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w700)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: v.hasLeftFlat
+                                ? const Color(0xFF00E5BE)
+                                : AppColors.guardPrimary,
+                            foregroundColor:
+                                v.hasLeftFlat ? Colors.black : Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 0),
+                            minimumSize: const Size(0, 32),
+                            elevation: 0,
+                          ),
+                        )
+                      else
+                        StatusBadge(status: effectiveStatus),
                     ],
                   ),
                 );

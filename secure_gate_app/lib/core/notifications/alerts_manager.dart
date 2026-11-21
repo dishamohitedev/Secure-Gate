@@ -10,6 +10,8 @@ class AlertsState {
   final List<Emergency> emergencies;
   final Set<String> seenAnomalyIds;
   final Set<String> seenEmergencyIds;
+  final Set<String> seenLeftFlatVisitorIds;
+  final Set<String> seenExitedVisitorIds;
   final bool isLoading;
 
   const AlertsState({
@@ -17,6 +19,8 @@ class AlertsState {
     this.emergencies = const [],
     this.seenAnomalyIds = const {},
     this.seenEmergencyIds = const {},
+    this.seenLeftFlatVisitorIds = const {},
+    this.seenExitedVisitorIds = const {},
     this.isLoading = false,
   });
 
@@ -41,6 +45,8 @@ class AlertsState {
     List<Emergency>? emergencies,
     Set<String>? seenAnomalyIds,
     Set<String>? seenEmergencyIds,
+    Set<String>? seenLeftFlatVisitorIds,
+    Set<String>? seenExitedVisitorIds,
     bool? isLoading,
   }) {
     return AlertsState(
@@ -48,6 +54,10 @@ class AlertsState {
       emergencies: emergencies ?? this.emergencies,
       seenAnomalyIds: seenAnomalyIds ?? this.seenAnomalyIds,
       seenEmergencyIds: seenEmergencyIds ?? this.seenEmergencyIds,
+      seenLeftFlatVisitorIds:
+          seenLeftFlatVisitorIds ?? this.seenLeftFlatVisitorIds,
+      seenExitedVisitorIds:
+          seenExitedVisitorIds ?? this.seenExitedVisitorIds,
       isLoading: isLoading ?? this.isLoading,
     );
   }
@@ -57,6 +67,7 @@ class AlertsNotifier extends Notifier<AlertsState> {
   final NotificationService _notificationService = NotificationService();
   Timer? _pollingTimer;
   bool _hasInitialLoaded = false;
+  String? _lastTrackedUser;
 
   @override
   AlertsState build() {
@@ -79,11 +90,21 @@ class AlertsNotifier extends Notifier<AlertsState> {
     final user = ref.read(currentUserProvider).value;
     if (user == null) return;
 
+    final currentUserKey = '${user.username}_${user.role}';
+    final isNewUserSession = _lastTrackedUser != currentUserKey;
+    if (isNewUserSession) {
+      _lastTrackedUser = currentUserKey;
+    }
+
     try {
       final repo = ref.read(analyticsRepositoryProvider);
       final res = await repo.getAnalytics();
       final latestAnomalies = (res['alerts'] as List<SecurityAlert>?) ?? [];
       final latestEmergencies = await repo.getEmergencies();
+
+      // Check visitor movements
+      final visitorRepo = ref.read(visitorRepositoryProvider);
+      final latestVisitors = await visitorRepo.getVisitors();
 
       // Check for brand new emergencies to trigger push notifications
       if (_hasInitialLoaded && showNotification) {
@@ -122,11 +143,61 @@ class AlertsNotifier extends Notifier<AlertsState> {
             }
           }
         }
+
+        // Visitor transitions
+        if (!isNewUserSession) {
+          // Guard/Admin: notify when resident marks visitor left flat
+          if (user.isGuard || user.isAdmin) {
+            for (final v in latestVisitors) {
+              if (v.hasLeftFlat && !v.hasExited) {
+                if (!state.seenLeftFlatVisitorIds.contains(v.id)) {
+                  await _notificationService.showNotification(
+                    id: ('left_flat_${v.id}').hashCode,
+                    title: '🚶 Visitor Left Flat ${v.flat}',
+                    body:
+                        '${v.name} has left flat ${v.flat} and is heading to the gate.',
+                  );
+                }
+              }
+            }
+          }
+
+          // Resident: notify when guard confirms visitor gate exit
+          if (user.isResident) {
+            for (final v in latestVisitors) {
+              if (v.hasExited || v.status == 'exited') {
+                if (!state.seenExitedVisitorIds.contains(v.id)) {
+                  await _notificationService.showNotification(
+                    id: ('exit_${v.id}').hashCode,
+                    title: '🚪 Visitor Left Main Gate',
+                    body:
+                        '${v.name} has exited the society through the main gate.',
+                  );
+                }
+              }
+            }
+          }
+        }
       }
+
+      final allLeftFlatIds = latestVisitors
+          .where((v) => v.hasLeftFlat)
+          .map((v) => v.id)
+          .toSet();
+      final allExitedIds = latestVisitors
+          .where((v) => v.hasExited || v.status == 'exited')
+          .map((v) => v.id)
+          .toSet();
 
       state = state.copyWith(
         anomalies: latestAnomalies,
         emergencies: latestEmergencies,
+        seenLeftFlatVisitorIds: isNewUserSession
+            ? allLeftFlatIds
+            : <String>{...state.seenLeftFlatVisitorIds, ...allLeftFlatIds},
+        seenExitedVisitorIds: isNewUserSession
+            ? allExitedIds
+            : <String>{...state.seenExitedVisitorIds, ...allExitedIds},
       );
 
       _hasInitialLoaded = true;
