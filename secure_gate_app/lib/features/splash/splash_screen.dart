@@ -47,7 +47,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     }
 
     try {
-      final user = await ref.read(currentUserProvider.future);
+      final user = await ref.read(currentUserProvider.future).timeout(
+            const Duration(seconds: 4),
+            onTimeout: () => null,
+          );
       if (user != null && mounted) {
         context.go('/shell');
         return;

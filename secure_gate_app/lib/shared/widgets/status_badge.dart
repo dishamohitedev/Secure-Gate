@@ -14,8 +14,8 @@ class StatusBadge extends StatelessWidget {
 
     switch (status.toLowerCase()) {
       case 'active':
-        bg = AppColors.success.withValues(alpha: 0.15);
-        fg = AppColors.success;
+        bg = const Color(0xFF00E5BE).withValues(alpha: 0.18);
+        fg = const Color(0xFF00E5BE);
         label = 'ACTIVE';
         break;
       case 'exited':
@@ -24,32 +24,32 @@ class StatusBadge extends StatelessWidget {
         label = 'EXITED';
         break;
       case 'waiting':
-        bg = AppColors.warning.withValues(alpha: 0.15);
+        bg = AppColors.warning.withValues(alpha: 0.18);
         fg = AppColors.warning;
         label = 'WAITING';
         break;
       case 'approved':
-        bg = AppColors.success.withValues(alpha: 0.15);
-        fg = AppColors.success;
+        bg = const Color(0xFF00E5BE).withValues(alpha: 0.18);
+        fg = const Color(0xFF00E5BE);
         label = 'APPROVED';
         break;
       case 'denied':
-        bg = AppColors.error.withValues(alpha: 0.15);
+        bg = AppColors.error.withValues(alpha: 0.18);
         fg = AppColors.error;
         label = 'DENIED';
         break;
       case 'occupied':
-        bg = AppColors.primary.withValues(alpha: 0.15);
+        bg = AppColors.primary.withValues(alpha: 0.18);
         fg = AppColors.primary;
         label = 'OCCUPIED';
         break;
       case 'available':
-        bg = AppColors.success.withValues(alpha: 0.15);
-        fg = AppColors.success;
+        bg = const Color(0xFF00E5BE).withValues(alpha: 0.18);
+        fg = const Color(0xFF00E5BE);
         label = 'AVAILABLE';
         break;
       case 'pending':
-        bg = AppColors.warning.withValues(alpha: 0.15);
+        bg = AppColors.warning.withValues(alpha: 0.18);
         fg = AppColors.warning;
         label = 'PENDING';
         break;
@@ -58,27 +58,31 @@ class StatusBadge extends StatelessWidget {
         fg = AppColors.textDarkSecondary;
         label = 'USED';
         break;
+      case 'guard':
+        bg = const Color(0xFF00E5BE).withValues(alpha: 0.22);
+        fg = const Color(0xFF00E5BE);
+        label = 'GUARD';
+        break;
       default:
-        bg = AppColors.primary.withValues(alpha: 0.15);
+        bg = AppColors.primary.withValues(alpha: 0.18);
         fg = AppColors.primary;
         break;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: fg.withValues(alpha: 0.4), width: 1),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: fg,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
           fontFamily: 'Poppins',
-          letterSpacing: 0.4,
+          letterSpacing: 0.5,
         ),
       ),
     );

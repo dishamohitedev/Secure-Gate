@@ -8,6 +8,7 @@ class GlassCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? borderColor;
   final double radius;
+  final Gradient? gradient;
 
   const GlassCard({
     super.key,
@@ -17,13 +18,14 @@ class GlassCard extends StatelessWidget {
     this.onTap,
     this.borderColor,
     this.radius = AppRadii.lg,
+    this.gradient,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark
-        ? AppColors.darkCard.withValues(alpha: 0.8)
+        ? AppColors.darkCard
         : AppColors.lightSurface;
     final border = borderColor ??
         (isDark ? AppColors.darkBorder : AppColors.lightBorder);
@@ -32,13 +34,16 @@ class GlassCard extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: bg,
+        color: gradient == null ? bg : null,
+        gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: border, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-            blurRadius: 10,
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.35)
+                : const Color(0xFF00E5BE).withValues(alpha: 0.06),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],

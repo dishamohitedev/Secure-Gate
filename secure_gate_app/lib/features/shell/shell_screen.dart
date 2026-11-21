@@ -29,6 +29,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider).value;
     final tr = ref.watch(translationsProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isGuard = user?.isGuard == true;
     final isResident = user?.isResident == true;
 
@@ -101,12 +102,10 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         ),
       ]);
     } else {
-      // Admin
       pages.addAll([
         const HomeTab(),
-        const LogbookTab(),
-        const LockersTab(),
         const AnalyticsTab(),
+        const LogbookTab(),
         const VendorsTab(),
       ]);
       navItems.addAll([
@@ -116,19 +115,14 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           label: tr.overview,
         ),
         BottomNavigationBarItem(
+          icon: const Icon(Icons.analytics_outlined),
+          activeIcon: const Icon(Icons.analytics_rounded),
+          label: tr.analytics,
+        ),
+        BottomNavigationBarItem(
           icon: const Icon(Icons.history_rounded),
           activeIcon: const Icon(Icons.history_rounded),
           label: tr.logbook,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.all_inbox_outlined),
-          activeIcon: const Icon(Icons.all_inbox_rounded),
-          label: tr.lockers,
-        ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.insights_rounded),
-          activeIcon: const Icon(Icons.insights_rounded),
-          label: tr.analytics,
         ),
         BottomNavigationBarItem(
           icon: const Icon(Icons.storefront_outlined),
@@ -138,97 +132,155 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       ]);
     }
 
-    final safeIndex = _currentIndex < pages.length ? _currentIndex : 0;
+    final safeIndex = _currentIndex.clamp(0, pages.length - 1);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF00E5FF).withValues(alpha: 0.35),
-                    blurRadius: 8,
-                    spreadRadius: 1,
+      extendBodyBehindAppBar: false,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isDark
+                  ? [
+                      const Color(0xFF0F3932).withValues(alpha: 0.8),
+                      Colors.transparent,
+                    ]
+                  : [
+                      const Color(0xFFB5EADF).withValues(alpha: 0.7),
+                      Colors.transparent,
+                    ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+          child: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            title: Row(
+              children: [
+                // App Logo
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF0D2522) : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF00E5BE).withValues(alpha: 0.25),
+                        blurRadius: 8,
+                        spreadRadius: 1,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.asset(
-                  'assets/icon/app_logo.png',
-                  width: 30,
-                  height: 30,
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              user?.society ?? 'Secure Gate',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'Poppins',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          Consumer(
-            builder: (context, ref, child) {
-              final alertsState = ref.watch(alertsManagerProvider);
-              final unread = alertsState.totalUnreadCount;
-
-              return IconButton(
-                icon: Badge(
-                  isLabelVisible: unread > 0,
-                  label: Text(
-                    unread > 99 ? '99+' : unread.toString(),
-                    style: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/icon/app_logo.png',
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.contain,
                     ),
                   ),
-                  backgroundColor: AppColors.error,
-                  child: Icon(
-                    unread > 0
-                        ? Icons.notifications_active_rounded
-                        : Icons.notifications_none_rounded,
-                    color: unread > 0 ? AppColors.error : null,
-                  ),
                 ),
-                tooltip: 'Alerts',
-                onPressed: () => context.push('/alerts'),
-              );
-            },
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      user?.society ?? 'Green Valley',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Poppins',
+                        color: isDark ? AppColors.textDarkPrimary : AppColors.textLightPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Secure Gate',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark ? AppColors.textDarkSecondary : AppColors.textLightSecondary,
+                        fontFamily: 'Poppins',
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            actions: [
+              Consumer(
+                builder: (context, ref, child) {
+                  final alertsState = ref.watch(alertsManagerProvider);
+                  final unread = alertsState.totalUnreadCount;
+
+                  return IconButton(
+                    icon: Badge(
+                      isLabelVisible: unread > 0,
+                      label: Text(
+                        unread > 99 ? '99+' : unread.toString(),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      backgroundColor: AppColors.error,
+                      child: Icon(
+                        unread > 0
+                            ? Icons.notifications_active_rounded
+                            : Icons.notifications_none_rounded,
+                        color: unread > 0
+                            ? AppColors.error
+                            : (isDark ? AppColors.textDarkPrimary : AppColors.textLightPrimary),
+                      ),
+                    ),
+                    tooltip: 'Alerts',
+                    onPressed: () => context.push('/alerts'),
+                  );
+                },
+              ),
+              IconButton(
+                icon: Icon(
+                  Icons.settings_outlined,
+                  color: isDark ? AppColors.textDarkPrimary : AppColors.textLightPrimary,
+                ),
+                tooltip: 'Settings',
+                onPressed: () => context.push('/settings'),
+              ),
+            ],
           ),
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Settings',
-            onPressed: () => context.push('/settings'),
-          ),
-        ],
+        ),
       ),
       body: pages[safeIndex],
       floatingActionButton: HoldSosButton(
         onTrigger: () => showEmergencySheet(context),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: safeIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: isGuard
-            ? AppColors.guardPrimary
-            : (isResident
-                ? AppColors.residentPrimary
-                : AppColors.adminPrimary),
-        unselectedItemColor: AppColors.textDarkSecondary,
-        items: navItems,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF071B17) : Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.06),
+              blurRadius: 16,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: BottomNavigationBar(
+          currentIndex: safeIndex,
+          onTap: (index) => setState(() => _currentIndex = index),
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          selectedItemColor: const Color(0xFF00E5BE),
+          unselectedItemColor: isDark ? const Color(0xFF5B7873) : const Color(0xFF88A4A0),
+          items: navItems,
+        ),
       ),
     );
   }

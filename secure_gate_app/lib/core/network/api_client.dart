@@ -16,8 +16,8 @@ class ApiClient {
   }) : _dio = dio ?? Dio() {
     _dio.options = BaseOptions(
       baseUrl: getBaseUrl(),
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      connectTimeout: const Duration(seconds: 4),
+      receiveTimeout: const Duration(seconds: 4),
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
@@ -53,8 +53,9 @@ class ApiClient {
 
   List<String> _candidateUrls(String current) {
     const list = [
-      'http://192.168.1.43:5000/api',
+      'http://10.88.116.89:5000/api',
       'http://127.0.0.1:5000/api',
+      'http://192.168.1.43:5000/api',
       'http://10.0.2.2:5000/api',
     ];
     return list.where((u) => u != current).toList();

@@ -60,11 +60,11 @@ class HomeTab extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Welcome Header
+            // Welcome Guard Profile Card
             _UserHeader(user: user),
             const SizedBox(height: 16),
 
-            // KPI Stats Grid
+            // KPI Stats Grid (2x2)
             statsAsync.when(
               data: (stats) => _StatsGrid(stats: stats, role: user?.role ?? ''),
               loading: () => const Center(
@@ -75,7 +75,7 @@ class HomeTab extends ConsumerWidget {
               ),
               error: (_, _) => const SizedBox.shrink(),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
 
             // Role specific contents
             if (user?.isResident == true) ...[
@@ -84,14 +84,14 @@ class HomeTab extends ConsumerWidget {
               _ResidentDeliveriesSection(flat: user?.flat ?? ''),
             ] else if (user?.isGuard == true) ...[
               _GuardQuickActions(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               _RecentEntriesSection(),
             ] else if (user?.isAdmin == true) ...[
               _AdminOverviewSection(),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               _RecentEntriesSection(),
             ],
-            const SizedBox(height: 32),
+            const SizedBox(height: 80),
           ],
         ),
       ),
@@ -106,59 +106,120 @@ class _UserHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final roleColor = user?.isGuard == true
-        ? AppColors.guardPrimary
-        : (user?.isResident == true
-            ? AppColors.residentPrimary
-            : AppColors.adminPrimary);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return GlassCard(
-      padding: const EdgeInsets.all(16),
-      child: Row(
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : AppColors.lightSurface,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : const Color(0xFF00E5BE).withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: roleColor.withValues(alpha: 0.15),
-            child: Text(
-              (user?.name.isNotEmpty == true ? user!.name[0] : 'U')
-                  .toUpperCase(),
-              style: TextStyle(
-                color: roleColor,
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
-                fontFamily: 'Poppins',
+          // Teal wave accent at bottom right of profile card (as seen in mockup)
+          Positioned(
+            right: -15,
+            bottom: -25,
+            child: Container(
+              width: 130,
+              height: 50,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(40),
+                gradient: LinearGradient(
+                  colors: [
+                    const Color(0xFF00E5BE).withValues(alpha: isDark ? 0.35 : 0.4),
+                    const Color(0xFF0D9488).withValues(alpha: isDark ? 0.1 : 0.15),
+                  ],
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
               children: [
-                Text(
-                  user?.name ?? 'Welcome Back',
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Poppins',
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: isDark
+                      ? const Color(0xFF0A2B25)
+                      : const Color(0xFFD6F6EE),
+                  child: Text(
+                    (user?.name.isNotEmpty == true ? user!.name[0] : 'R')
+                        .toUpperCase(),
+                    style: const TextStyle(
+                      color: Color(0xFF00E5BE),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      fontFamily: 'Poppins',
+                    ),
                   ),
                 ),
-                Text(
-                  user?.isResident == true
-                      ? 'Flat ${user?.flat} • ${user?.society}'
-                      : '${user?.role.toUpperCase()} • ${user?.society}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.textDarkSecondary
-                        : AppColors.textLightSecondary,
-                    fontFamily: 'Poppins',
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user?.name ?? 'Ravi Kumar',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Poppins',
+                          color: isDark
+                              ? AppColors.textDarkPrimary
+                              : AppColors.textLightPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        user?.isResident == true
+                            ? 'Flat ${user?.flat} • ${user?.society}'
+                            : '${(user?.role ?? 'GUARD').toUpperCase()} • ${user?.society ?? 'Green Valley'}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? AppColors.textDarkSecondary
+                              : AppColors.textLightSecondary,
+                          fontFamily: 'Poppins',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Pill badge for role
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF00E5BE).withValues(alpha: isDark ? 0.3 : 0.2),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                  ),
+                  child: Text(
+                    (user?.role ?? 'GUARD').toUpperCase(),
+                    style: const TextStyle(
+                      color: Color(0xFF00E5BE),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Poppins',
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          StatusBadge(status: user?.role ?? 'User'),
         ],
       ),
     );
@@ -181,32 +242,50 @@ class _StatsGrid extends ConsumerWidget {
       crossAxisCount: 2,
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
-      childAspectRatio: 1.6,
+      childAspectRatio: 1.45,
       children: [
+        // 1. Active Visitors (Hero Card with wave background)
         StatCard(
           title: tr.statActive,
           value: '${stats.activeCount}',
           icon: Icons.people_outline_rounded,
-          accentColor: AppColors.success,
+          hasWaveBg: true,
         ),
+        // 2. Today's Entries (with arrow indicator icon)
         StatCard(
           title: tr.statToday,
           value: '${stats.todayCount}',
           icon: Icons.badge_outlined,
-          accentColor: AppColors.primary,
+          accentColor: const Color(0xFF00E5BE),
+          trailingIcon: const Icon(
+            Icons.arrow_forward_rounded,
+            color: Color(0xFF00E5BE),
+            size: 20,
+          ),
         ),
+        // 3. Total Logs (with document / checklist icon)
         StatCard(
           title: tr.statTotal,
           value: '${stats.totalCount}',
           icon: Icons.history_rounded,
-          accentColor: AppColors.secondary,
+          accentColor: const Color(0xFF00E5BE),
+          trailingIcon: Icon(
+            Icons.article_outlined,
+            color: const Color(0xFF00E5BE).withValues(alpha: 0.6),
+            size: 20,
+          ),
         ),
+        // 4. Security Alerts (with shield checkmark icon)
         StatCard(
           title: tr.statAlerts,
           value: '${stats.alertCount}',
-          icon: Icons.notifications_active_outlined,
-          accentColor:
-              stats.alertCount > 0 ? AppColors.error : AppColors.success,
+          icon: Icons.notifications_none_rounded,
+          accentColor: const Color(0xFF00E5BE),
+          trailingIcon: Icon(
+            Icons.verified_user_rounded,
+            color: const Color(0xFF00E5BE).withValues(alpha: 0.8),
+            size: 22,
+          ),
           onTap: () => context.push('/alerts'),
         ),
       ],
@@ -299,8 +378,8 @@ class _ResidentApprovalsSection extends ConsumerWidget {
                                 ref.invalidate(homeWalkinQueueProvider);
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.success,
-                                foregroundColor: Colors.white,
+                                backgroundColor: const Color(0xFF00E5BE),
+                                foregroundColor: Colors.black,
                               ),
                               child: const Text('Approve'),
                             ),
@@ -361,7 +440,7 @@ class _ResidentDeliveriesSection extends ConsumerWidget {
               children: myLockers.map((locker) {
                 return GlassCard(
                   margin: const EdgeInsets.only(bottom: 10),
-                  borderColor: AppColors.primary.withValues(alpha: 0.5),
+                  borderColor: const Color(0xFF00E5BE).withValues(alpha: 0.5),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -381,7 +460,7 @@ class _ResidentDeliveriesSection extends ConsumerWidget {
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: Color(0xFF00E5BE),
                             ),
                           ),
                         ],
@@ -398,8 +477,8 @@ class _ResidentDeliveriesSection extends ConsumerWidget {
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                          backgroundColor: const Color(0xFF00E5BE),
+                          foregroundColor: Colors.black,
                         ),
                         child: const Text("I've Collected It"),
                       ),
@@ -420,41 +499,72 @@ class _ResidentDeliveriesSection extends ConsumerWidget {
 class _GuardQuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SectionHeader(title: 'Gate Operations'),
         Row(
           children: [
+            // Left Button: Scan Pass (Glowing emerald/teal gradient button)
             Expanded(
-              child: GlassCard(
+              child: InkWell(
                 onTap: () => context.push('/qr-scan'),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                child: const Column(
-                  children: [
-                    Icon(Icons.qr_code_scanner_rounded,
-                        color: AppColors.guardPrimary, size: 28),
-                    SizedBox(height: 6),
-                    Text(
-                      'Scan Pass',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
+                borderRadius: BorderRadius.circular(AppRadii.lg),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isDark
+                          ? [const Color(0xFF00E5BE), const Color(0xFF059669)]
+                          : [const Color(0xFF00E5BE), const Color(0xFF0D9488)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                  ],
+                    borderRadius: BorderRadius.circular(AppRadii.lg),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF00E5BE).withValues(alpha: 0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.qr_code_scanner_rounded,
+                        color: isDark ? Colors.black : Colors.white,
+                        size: 26,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Scan Pass',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.black : Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: 12),
+            // Right Button: AI Anomaly Alerts (Glass card with teal shield icon)
             Expanded(
               child: GlassCard(
                 onTap: () => context.push('/alerts'),
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: const Column(
                   children: [
-                    Icon(Icons.shield_outlined,
-                        color: AppColors.error, size: 28),
+                    Icon(
+                      Icons.shield_outlined,
+                      color: Color(0xFF00E5BE),
+                      size: 26,
+                    ),
                     SizedBox(height: 6),
                     Text(
                       'AI Anomaly Alerts',
@@ -536,6 +646,7 @@ class _RecentEntriesSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final visitorsAsync = ref.watch(homeRecentVisitorsProvider);
     final tr = ref.watch(translationsProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -555,16 +666,26 @@ class _RecentEntriesSection extends ConsumerWidget {
               children: recents.map((v) {
                 return GlassCard(
                   margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                      // Flat pill badge with cyan border
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00E5BE).withValues(alpha: isDark ? 0.12 : 0.1),
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                          border: Border.all(
+                            color: const Color(0xFF00E5BE).withValues(alpha: 0.4),
+                            width: 1,
+                          ),
+                        ),
                         child: Text(
                           v.flat,
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                            color: Color(0xFF00E5BE),
                           ),
                         ),
                       ),
@@ -575,16 +696,22 @@ class _RecentEntriesSection extends ConsumerWidget {
                           children: [
                             Text(
                               v.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? AppColors.textDarkPrimary
+                                    : AppColors.textLightPrimary,
                               ),
                             ),
+                            const SizedBox(height: 1),
                             Text(
                               '${v.purpose} • ${Formatters.relativeTime(v.entryTime)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.textDarkSecondary,
+                                color: isDark
+                                    ? AppColors.textDarkSecondary
+                                    : AppColors.textLightSecondary,
                               ),
                             ),
                           ],

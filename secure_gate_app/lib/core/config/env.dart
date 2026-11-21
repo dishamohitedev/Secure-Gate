@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 class Env {
-  static const String hostLanIp = '192.168.1.43';
-  static const String _defaultAndroidBase = 'http://192.168.1.43:5000/api';
-  static const String _defaultIosBase = 'http://192.168.1.43:5000/api';
+  static const String hostLanIp = '10.88.116.89';
+  static const String _defaultAndroidBase = 'http://10.88.116.89:5000/api';
+  static const String _defaultIosBase = 'http://10.88.116.89:5000/api';
 
   static String get defaultBaseUrl {
     const defined = String.fromEnvironment('API_BASE');
