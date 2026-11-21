@@ -7,6 +7,8 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/section_header.dart';
+import '../../core/notifications/alerts_manager.dart';
+import '../../core/notifications/notification_service.dart';
 
 final lockersListProvider =
     FutureProvider.autoDispose<List<Locker>>((ref) async {
@@ -98,34 +100,13 @@ class LockersTab extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                if (l.code != null)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primary
-                                          .withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(
-                                          AppRadii.sm),
-                                    ),
-                                    child: Text(
-                                      'Code: ${l.code}',
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.primary,
-                                        letterSpacing: 1,
-                                      ),
-                                    ),
-                                  )
-                                else
-                                  const Text(
-                                    'Code: ****',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textDarkSecondary,
-                                    ),
+                                const Text(
+                                  'Package deposited',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textDarkSecondary,
                                   ),
+                                ),
                               ] else
                                 const Text(
                                   'Ready for parcel assignment',
@@ -158,10 +139,61 @@ class LockersTab extends ConsumerWidget {
                                 ),
                               ),
                             ),
+                          ] else if (l.isOccupied && isMyFlat) ...[
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton(
+                                    onPressed: () async {
+                                      final repo =
+                                          ref.read(lockerRepositoryProvider);
+                                      await repo.releaseLocker(l.id);
+                                      ref.invalidate(lockersListProvider);
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                                'Package collected from Locker #${l.id}!'),
+                                            backgroundColor:
+                                                AppColors.success,
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor:
+                                          const Color(0xFF00E5BE),
+                                      foregroundColor: Colors.black,
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 6),
+                                      elevation: 0,
+                                    ),
+                                    child: const Text('Collected',
+                                        style: TextStyle(fontSize: 11)),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => _confirmParcelMissing(
+                                        context, ref, l.id, user?.flat ?? ''),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.error,
+                                      side: const BorderSide(
+                                          color: AppColors.error),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 6),
+                                    ),
+                                    child: const Text('Missing',
+                                        style: TextStyle(fontSize: 11)),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ] else if (l.isOccupied &&
                               (user?.isGuard == true ||
-                                  user?.isAdmin == true ||
-                                  isMyFlat)) ...[
+                                  user?.isAdmin == true)) ...[
                             SizedBox(
                               width: double.infinity,
                               child: OutlinedButton(
@@ -185,9 +217,9 @@ class LockersTab extends ConsumerWidget {
                                   padding: const EdgeInsets.symmetric(
                                       vertical: 8),
                                 ),
-                                child: Text(
-                                  isMyFlat ? "Collected" : 'Release',
-                                  style: const TextStyle(fontSize: 12),
+                                child: const Text(
+                                  'Release',
+                                  style: TextStyle(fontSize: 12),
                                 ),
                               ),
                             ),
@@ -204,6 +236,84 @@ class LockersTab extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _confirmParcelMissing(
+      BuildContext context, WidgetRef ref, int lockerId, String flat) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.report_problem_rounded, color: AppColors.error),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Report Missing Parcel',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Are you sure the parcel is missing from Locker #$lockerId?\n\n'
+          'This will report a security alert to all guards, administrators, and residents across the society immediately.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final lockerRepo = ref.read(lockerRepositoryProvider);
+
+              try {
+                await lockerRepo.reportMissingParcel(lockerId, flat);
+
+                // Immediate notification on the reporting phone
+                await NotificationService().showNotification(
+                  id: ('parcel_missing_$lockerId').hashCode,
+                  title: '🚨 PARCEL MISSING: Locker #$lockerId',
+                  body:
+                      'Parcel reported missing from Smart Locker #$lockerId (Flat $flat). Broadcasted to guards and residents.',
+                );
+
+                ref.invalidate(lockersListProvider);
+                await ref
+                    .read(alertsManagerProvider.notifier)
+                    .fetchAlerts();
+
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                          'Missing parcel alert broadcasted to society!'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Error: $e'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Report Missing'),
+          ),
+        ],
       ),
     );
   }
@@ -237,26 +347,18 @@ class LockersTab extends ConsumerWidget {
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
                 final repo = ref.read(lockerRepositoryProvider);
-                final code = await repo.assignLocker(
+                await repo.assignLocker(
                   lockerId,
                   flatController.text.trim(),
                 );
                 ref.invalidate(lockersListProvider);
                 if (ctx.mounted) {
                   Navigator.pop(ctx);
-                  showDialog(
-                    context: context,
-                    builder: (alertCtx) => AlertDialog(
-                      title: const Text('Locker Assigned!'),
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
                       content: Text(
-                        'Locker #$lockerId has been locked with 4-digit code:\n\n$code\n\nThe resident can now unlock it.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(alertCtx),
-                          child: const Text('Done'),
-                        ),
-                      ],
+                          'Locker #$lockerId assigned to Flat ${flatController.text.trim()}!'),
+                      backgroundColor: AppColors.success,
                     ),
                   );
                 }

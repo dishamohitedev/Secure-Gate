@@ -7,7 +7,7 @@ import '../models/blacklist_item.dart';
 
 abstract class AnalyticsRepository {
   Future<Map<String, dynamic>> getAnalytics();
-  Future<void> ackAlert(String type, String message);
+  Future<void> ackAlert(String type, String message, {String? id});
   Future<void> ackAllCurrentAlerts();
 
   Future<List<Emergency>> getEmergencies();
@@ -59,10 +59,10 @@ class ApiAnalyticsRepository implements AnalyticsRepository {
   }
 
   @override
-  Future<void> ackAlert(String type, String message) async {
+  Future<void> ackAlert(String type, String message, {String? id}) async {
     await _client.post(
       '/alerts/ack',
-      data: {'type': type, 'message': message},
+      data: {'id': id, 'type': type, 'message': message},
     );
   }
 

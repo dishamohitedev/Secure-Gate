@@ -97,11 +97,11 @@ void main() {
 
     test('PreRegistration expiry check with 2-hour grace window', () {
       final now = DateTime.now();
-      final todayStr =
-          "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
 
       // 4 hours ago -> should be expired (> 2h grace)
       final fourHoursAgo = now.subtract(const Duration(hours: 4));
+      final dateStrPast =
+          "${fourHoursAgo.year}-${fourHoursAgo.month.toString().padLeft(2, '0')}-${fourHoursAgo.day.toString().padLeft(2, '0')}";
       final timeStrPast =
           "${fourHoursAgo.hour.toString().padLeft(2, '0')}:${fourHoursAgo.minute.toString().padLeft(2, '0')}";
       final expiredPass = PreRegistration(
@@ -109,7 +109,7 @@ void main() {
         name: 'Guest',
         phone: '9876543210',
         flat: 'A-101',
-        date: todayStr,
+        date: dateStrPast,
         time: timeStrPast,
         otp: '123456',
         status: 'pending',
@@ -118,6 +118,8 @@ void main() {
 
       // Future time -> should not be expired
       final inTwoHours = now.add(const Duration(hours: 2));
+      final dateStrFuture =
+          "${inTwoHours.year}-${inTwoHours.month.toString().padLeft(2, '0')}-${inTwoHours.day.toString().padLeft(2, '0')}";
       final timeStrFuture =
           "${inTwoHours.hour.toString().padLeft(2, '0')}:${inTwoHours.minute.toString().padLeft(2, '0')}";
       final activePass = PreRegistration(
@@ -125,7 +127,7 @@ void main() {
         name: 'Guest',
         phone: '9876543210',
         flat: 'A-101',
-        date: todayStr,
+        date: dateStrFuture,
         time: timeStrFuture,
         otp: '123456',
         status: 'pending',

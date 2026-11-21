@@ -10,6 +10,7 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../emergency/emergency_sheet.dart';
+import '../home/home_tab.dart' show homeStatsProvider;
 
 final alertsDataProvider =
     FutureProvider.autoDispose<List<SecurityAlert>>((ref) async {
@@ -88,7 +89,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('AI Anomalies', style: TextStyle(fontSize: 13)),
+                  const Text('Security Alerts', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                   if (unreadAnomalies > 0) ...[
                     const SizedBox(width: 6),
                     Container(
@@ -153,7 +154,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
                     icon: Icons.verified_user_outlined,
                     title: 'All Clear',
                     message:
-                        'No anomalous or suspicious gate entries detected.',
+                        'No security alerts or missing parcels reported.',
                   );
                 }
 
@@ -164,25 +165,49 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${alerts.length} Flagged Entries',
+                          '${alerts.length} Flagged Alerts',
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        TextButton(
+                        TextButton.icon(
                           onPressed: () async {
                             final repo = ref.read(analyticsRepositoryProvider);
-                            await repo.ackAllCurrentAlerts();
-                            ref.invalidate(alertsDataProvider);
+                            try {
+                              await repo.ackAllCurrentAlerts();
+                              ref.invalidate(alertsDataProvider);
+                              ref.invalidate(homeStatsProvider);
+                              await ref
+                                  .read(alertsManagerProvider.notifier)
+                                  .fetchAlerts();
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('All alerts dismissed'),
+                                    duration: Duration(seconds: 2),
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Failed to dismiss: $e'),
+                                    backgroundColor: AppColors.error,
+                                  ),
+                                );
+                              }
+                            }
                           },
-                          child: const Text('Dismiss All'),
+                          icon: const Icon(Icons.done_all_rounded, size: 16),
+                          label: const Text('Dismiss All'),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     ...alerts.map((a) {
-                      final color = a.isCritical
+                      final color = (a.type == 'PARCEL_MISSING' || a.isCritical)
                           ? AppColors.error
                           : (a.isHigh ? AppColors.warning : AppColors.primary);
 
@@ -198,15 +223,19 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
                                 Row(
                                   children: [
                                     Icon(
-                                      a.isCritical
-                                          ? Icons.dangerous_rounded
-                                          : Icons.warning_amber_rounded,
+                                      a.type == 'PARCEL_MISSING'
+                                          ? Icons.inventory_2_rounded
+                                          : (a.isCritical
+                                              ? Icons.dangerous_rounded
+                                              : Icons.warning_amber_rounded),
                                       color: color,
                                       size: 18,
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      a.type,
+                                      a.type == 'PARCEL_MISSING'
+                                          ? 'PARCEL MISSING ALERT'
+                                          : a.type.replaceAll('_', ' '),
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
@@ -216,14 +245,42 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
                                   ],
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.check_rounded,
-                                      size: 18),
-                                  tooltip: 'Acknowledge',
+                                  icon: const Icon(Icons.close_rounded,
+                                      size: 20,
+                                      color: AppColors.textDarkSecondary),
+                                  tooltip: 'Dismiss alert',
                                   onPressed: () async {
                                     final repo =
                                         ref.read(analyticsRepositoryProvider);
-                                    await repo.ackAlert(a.type, a.message);
-                                    ref.invalidate(alertsDataProvider);
+                                    try {
+                                      await repo.ackAlert(a.type, a.message,
+                                          id: a.alertKey);
+                                      ref.invalidate(alertsDataProvider);
+                                      ref.invalidate(homeStatsProvider);
+                                      await ref
+                                          .read(alertsManagerProvider.notifier)
+                                          .fetchAlerts();
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                            content: Text('Alert dismissed'),
+                                            duration: Duration(seconds: 1),
+                                          ),
+                                        );
+                                      }
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content:
+                                                Text('Failed to dismiss: $e'),
+                                            backgroundColor: AppColors.error,
+                                          ),
+                                        );
+                                      }
+                                    }
                                   },
                                 ),
                               ],

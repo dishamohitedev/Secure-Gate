@@ -15,7 +15,9 @@ import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/empty_state.dart';
-import '../logbook/logbook_tab.dart';
+import '../../core/notifications/alerts_manager.dart';
+import '../../core/notifications/notification_service.dart';
+import '../logbook/logbook_tab.dart' show logbookVisitorsProvider;
 
 // Home state providers
 final homeStatsProvider = FutureProvider<SocietyStats>((ref) async {
@@ -78,6 +80,10 @@ class HomeTab extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
 
+            // Active Security Alerts Banner (shows missing parcels & critical security alerts on Overview for all users)
+            const _ActiveAlertsBanner(),
+            const SizedBox(height: 4),
+
             // Role specific contents
             if (user?.isResident == true) ...[
               _ResidentApprovalsSection(),
@@ -98,6 +104,101 @@ class HomeTab extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ActiveAlertsBanner extends ConsumerWidget {
+  const _ActiveAlertsBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final alertsState = ref.watch(alertsManagerProvider);
+    final activeAlerts = alertsState.anomalies
+        .where((a) => a.type == 'PARCEL_MISSING' || a.isCritical)
+        .toList();
+    if (activeAlerts.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      children: activeAlerts.map((alert) {
+        final isParcel = alert.type == 'PARCEL_MISSING';
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: AppColors.error.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppColors.error.withValues(alpha: 0.7),
+              width: 1.5,
+            ),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => context.push('/alerts'),
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isParcel
+                            ? Icons.inventory_2_rounded
+                            : Icons.warning_amber_rounded,
+                        color: AppColors.error,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                isParcel
+                                    ? 'PARCEL MISSING ALERT'
+                                    : alert.type.replaceAll('_', ' '),
+                                style: const TextStyle(
+                                  color: AppColors.error,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                              const Spacer(),
+                              const Icon(Icons.arrow_forward_ios_rounded,
+                                  color: AppColors.error, size: 12),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            alert.message,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textDarkPrimary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 }
@@ -408,6 +509,87 @@ class _ResidentDeliveriesSection extends ConsumerWidget {
 
   const _ResidentDeliveriesSection({required this.flat});
 
+  void _confirmParcelMissing(
+      BuildContext context, WidgetRef ref, int lockerId, String flat) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.report_problem_rounded, color: AppColors.error),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Report Missing Parcel',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Are you sure the parcel is missing from Locker #$lockerId?\n\n'
+          'This will report a security alert to all guards, administrators, and residents across the entire society immediately.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final lockerRepo = ref.read(lockerRepositoryProvider);
+
+              try {
+                // Report missing parcel & release locker
+                await lockerRepo.reportMissingParcel(lockerId, flat);
+
+                // Immediate notification on the reporting phone
+                await NotificationService().showNotification(
+                  id: ('parcel_missing_$lockerId').hashCode,
+                  title: '🚨 PARCEL MISSING: Locker #$lockerId',
+                  body:
+                      'Parcel reported missing from Smart Locker #$lockerId (Flat $flat). Broadcasted to guards and residents.',
+                );
+
+                // Refresh providers
+                ref.invalidate(homeLockersProvider);
+                ref.invalidate(homeStatsProvider);
+                await ref
+                    .read(alertsManagerProvider.notifier)
+                    .fetchAlerts();
+
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                          'Missing parcel alert broadcasted to society!'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Error: $e'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Report Missing'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lockersAsync = ref.watch(homeLockersProvider);
@@ -432,7 +614,8 @@ class _ResidentDeliveriesSection extends ConsumerWidget {
                   child: Center(
                     child: Text(
                       tr.noPackages,
-                      style: const TextStyle(fontSize: 13, color: AppColors.textDarkSecondary),
+                      style: const TextStyle(
+                          fontSize: 13, color: AppColors.textDarkSecondary),
                     ),
                   ),
                 ),
@@ -443,47 +626,108 @@ class _ResidentDeliveriesSection extends ConsumerWidget {
               children: myLockers.map((locker) {
                 return GlassCard(
                   margin: const EdgeInsets.only(bottom: 10),
-                  borderColor: const Color(0xFF00E5BE).withValues(alpha: 0.5),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  borderColor:
+                      const Color(0xFF00E5BE).withValues(alpha: 0.5),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: [
-                          Text(
-                            'Locker #${locker.id}',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00E5BE)
+                                  .withValues(alpha: 0.15),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadii.sm),
+                            ),
+                            child: const Icon(
+                              Icons.inventory_2_outlined,
+                              color: Color(0xFF00E5BE),
+                              size: 22,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Code: ${locker.code ?? '****'}',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF00E5BE),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Smart Locker #${locker.id}',
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                const Text(
+                                  'Package deposited · Ready for pickup',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textDarkSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                      ElevatedButton(
-                        onPressed: () async {
-                          final repo = ref.read(lockerRepositoryProvider);
-                          await repo.releaseLocker(locker.id);
-                          ref.invalidate(homeLockersProvider);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Locker released!')),
-                            );
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00E5BE),
-                          foregroundColor: Colors.black,
-                        ),
-                        child: const Text("I've Collected It"),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed: () async {
+                                final repo =
+                                    ref.read(lockerRepositoryProvider);
+                                await repo.releaseLocker(locker.id);
+                                ref.invalidate(homeLockersProvider);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                          'Package collected from Locker #${locker.id}!'),
+                                      backgroundColor: AppColors.success,
+                                    ),
+                                  );
+                                }
+                              },
+                              icon: const Icon(Icons.check_circle_outline,
+                                  size: 15),
+                              label: const Text("I've Collected It",
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF00E5BE),
+                                foregroundColor: Colors.black,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                elevation: 0,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _confirmParcelMissing(
+                                  context, ref, locker.id, flat),
+                              icon: const Icon(Icons.warning_amber_rounded,
+                                  size: 15),
+                              label: const Text('Parcel Missing',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.error,
+                                side:
+                                    const BorderSide(color: AppColors.error),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

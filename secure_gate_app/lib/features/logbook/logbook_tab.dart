@@ -7,7 +7,7 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/empty_state.dart';
-import '../home/home_tab.dart';
+import '../home/home_tab.dart' show homeRecentVisitorsProvider;
 
 class LogbookSearchNotifier extends Notifier<String> {
   @override

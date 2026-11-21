@@ -199,11 +199,12 @@ def init_db():
 
             CREATE TABLE IF NOT EXISTS acknowledged_alerts (
                 id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                alert_key       TEXT UNIQUE,
+                alert_key       TEXT NOT NULL,
                 type            TEXT,
                 message         TEXT,
-                acknowledged_by TEXT,
-                acknowledged_at TEXT
+                acknowledged_by TEXT NOT NULL,
+                acknowledged_at TEXT NOT NULL,
+                UNIQUE(alert_key, acknowledged_by)
             );
 
             CREATE TABLE IF NOT EXISTS walkin_queue (
@@ -216,6 +217,15 @@ def init_db():
                 time       TEXT NOT NULL,
                 added_by   TEXT,
                 visitor_id TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS missing_parcels (
+                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                locker_id     INTEGER NOT NULL,
+                flat          TEXT NOT NULL,
+                reported_by   TEXT NOT NULL,
+                reported_name TEXT,
+                time          TEXT NOT NULL
             );
         """)
         # Ensure older databases get new emergency columns if missing
@@ -394,7 +404,7 @@ def detect_anomalies(visitors):
 
     for ph, fls in p_flats.items():
         if len(fls) > 1:
-            alerts.append(dict(type="MULTI_FLAT", severity="high",
+            alerts.append(dict(id=f"multi_flat_{ph}", type="MULTI_FLAT", severity="high",
                 phone=ph,
                 flats=sorted(fls),
                 message=f"Phone {ph} used across {len(fls)} flats: {', '.join(sorted(fls))}"))
@@ -404,7 +414,7 @@ def detect_anomalies(visitors):
                 only_flat = next(iter(fls))
                 if (ph, only_flat) in trusted_set:
                     continue
-            alerts.append(dict(type="FREQUENT_VISIT", severity="medium",
+            alerts.append(dict(id=f"freq_visit_{ph}", type="FREQUENT_VISIT", severity="medium",
                 phone=ph,
                 flats=sorted(fls),
                 count=p_count[ph],
@@ -412,11 +422,29 @@ def detect_anomalies(visitors):
 
     for v in visitors:
         if v.get("phone") in bl_phones and v.get("status") == "active":
-            alerts.append(dict(type="BLACKLISTED", severity="critical",
+            alerts.append(dict(id=f"blacklisted_{v.get('id') or v.get('phone')}", type="BLACKLISTED", severity="critical",
                 message=f"BLACKLISTED visitor {v['name']} ({v['phone']}) is currently inside!"))
         if v.get("status") == "active" and v.get("left_flat_time") and not v.get("exit_time"):
-            alerts.append(dict(type="PENDING_GATE_EXIT", severity="medium",
+            alerts.append(dict(id=f"pending_exit_{v.get('id')}", type="PENDING_GATE_EXIT", severity="medium",
                 message=f"{v['name']} ({v['flat']}) marked left flat — awaiting gate confirmation"))
+
+    try:
+        with get_db() as conn:
+            missing_rows = rows_to_list(conn.execute("SELECT * FROM missing_parcels ORDER BY id DESC").fetchall())
+        for m in missing_rows:
+            alerts.append(dict(
+                id=f"missing_parcel_{m.get('id')}",
+                type="PARCEL_MISSING",
+                severity="high",
+                flats=[m.get("flat", "")],
+                time=m.get("time"),
+                locker_id=m.get("locker_id"),
+                reported_name=m.get("reported_name") or m.get("reported_by"),
+                message=f"Parcel reported missing from Smart Locker #{m.get('locker_id')} (Flat {m.get('flat')}) by {m.get('reported_name') or m.get('reported_by')}."
+            ))
+    except Exception:
+        pass
+
     return alerts
 
 
@@ -666,21 +694,25 @@ def analytics():
     active  = [v for v in all_v if v.get("status") == "active"]
     alerts  = detect_anomalies(all_v)
 
-    # Filter out acknowledged alerts
+    # Filter out acknowledged alerts for THIS user
     with get_db() as conn:
-        ack_rows = rows_to_list(conn.execute("SELECT alert_key FROM acknowledged_alerts").fetchall())
+        ack_rows = rows_to_list(conn.execute(
+            "SELECT alert_key FROM acknowledged_alerts WHERE acknowledged_by = ?",
+            (user.get("username"),)
+        ).fetchall())
     ack_set = {r.get("alert_key","") for r in ack_rows}
     visible_alerts = []
     for a in alerts:
-        key = f"{a.get('type','')}|{a.get('message','')}"
-        if key not in ack_set:
-            visible_alerts.append(a)
+        aid = a.get("id")
+        alt_key = f"{a.get('type','')}|{a.get('message','')}"
+        if (aid and aid in ack_set) or (alt_key in ack_set):
+            continue
+        visible_alerts.append(a)
 
     if user["role"] == "resident":
         flat = user.get("flat", "")
         visible_alerts = [a for a in visible_alerts
-                          if flat in (a.get("flats") or []) or (a.get("type") == "PENDING_GATE_EXIT"
-                          and flat in a.get("message", ""))]
+                          if flat in (a.get("flats") or []) or a.get("type") in ("PENDING_GATE_EXIT", "PARCEL_MISSING")]
 
     return jsonify(success=True,
         stats=dict(today_count=len(today_v), active_count=len(active),
@@ -697,13 +729,14 @@ def ack_current_alerts():
     inserted = 0
     with get_db() as conn:
         for a in alerts:
-            key = f"{a.get('type','')}|{a.get('message','')}"
-            try:
-                conn.execute("INSERT INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
-                             (key, a.get('type'), a.get('message'), user.get('username'), now_iso()))
-                inserted += 1
-            except sqlite3.IntegrityError:
-                pass
+            keys = [k for k in (a.get("id"), f"{a.get('type','')}|{a.get('message','')}") if k]
+            for key in keys:
+                try:
+                    conn.execute("INSERT OR REPLACE INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
+                                 (key, a.get('type'), a.get('message'), user.get('username'), now_iso()))
+                    inserted += 1
+                except sqlite3.IntegrityError:
+                    pass
     return jsonify(success=True, acknowledged=inserted)
 
 
@@ -712,15 +745,17 @@ def ack_single_alert():
     user, err = require()
     if err: return err
     d = request.get_json() or {}
+    alert_id = d.get('id')
     typ = d.get('type','')
     msg = d.get('message','')
-    if not typ or not msg:
-        return jsonify(success=False, message="type and message required"), 400
-    key = f"{typ}|{msg}"
+    key = alert_id or f"{typ}|{msg}"
     with get_db() as conn:
         try:
-            conn.execute("INSERT INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
+            conn.execute("INSERT OR REPLACE INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
                          (key, typ, msg, user.get('username'), now_iso()))
+            if alert_id and typ and msg:
+                conn.execute("INSERT OR REPLACE INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
+                             (f"{typ}|{msg}", typ, msg, user.get('username'), now_iso()))
         except sqlite3.IntegrityError:
             pass
     return jsonify(success=True)
@@ -799,6 +834,24 @@ def release_locker(lid):
             conn.execute(
                 "UPDATE lockers SET status='available', resident=NULL, code=NULL WHERE id=?",
                 (lid,))
+    return jsonify(success=True)
+
+@app.route("/api/lockers/<int:lid>/report-missing", methods=["POST"])
+def report_missing_parcel(lid):
+    user, err = require()
+    if err: return err
+    d = request.get_json() or {}
+    flat = d.get("flat") or user.get("flat", "")
+    t = now_iso()
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO missing_parcels (locker_id, flat, reported_by, reported_name, time) VALUES (?,?,?,?,?)",
+            (lid, flat, user.get("username"), user.get("name") or user.get("username"), t)
+        )
+        conn.execute(
+            "UPDATE lockers SET status='available', resident=NULL, code=NULL WHERE id=?",
+            (lid,)
+        )
     return jsonify(success=True)
 
 

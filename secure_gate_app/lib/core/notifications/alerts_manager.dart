@@ -12,6 +12,7 @@ class AlertsState {
   final Set<String> seenEmergencyIds;
   final Set<String> seenLeftFlatVisitorIds;
   final Set<String> seenExitedVisitorIds;
+  final Set<int> seenAssignedLockerIds;
   final bool isLoading;
 
   const AlertsState({
@@ -21,12 +22,13 @@ class AlertsState {
     this.seenEmergencyIds = const {},
     this.seenLeftFlatVisitorIds = const {},
     this.seenExitedVisitorIds = const {},
+    this.seenAssignedLockerIds = const {},
     this.isLoading = false,
   });
 
   int get unreadAnomalyCount {
     return anomalies
-        .where((a) => !seenAnomalyIds.contains('${a.type}_${a.phone ?? a.message}'))
+        .where((a) => !seenAnomalyIds.contains(a.alertKey))
         .length;
   }
 
@@ -47,6 +49,7 @@ class AlertsState {
     Set<String>? seenEmergencyIds,
     Set<String>? seenLeftFlatVisitorIds,
     Set<String>? seenExitedVisitorIds,
+    Set<int>? seenAssignedLockerIds,
     bool? isLoading,
   }) {
     return AlertsState(
@@ -58,6 +61,8 @@ class AlertsState {
           seenLeftFlatVisitorIds ?? this.seenLeftFlatVisitorIds,
       seenExitedVisitorIds:
           seenExitedVisitorIds ?? this.seenExitedVisitorIds,
+      seenAssignedLockerIds:
+          seenAssignedLockerIds ?? this.seenAssignedLockerIds,
       isLoading: isLoading ?? this.isLoading,
     );
   }
@@ -106,12 +111,36 @@ class AlertsNotifier extends Notifier<AlertsState> {
       final visitorRepo = ref.read(visitorRepositoryProvider);
       final latestVisitors = await visitorRepo.getVisitors();
 
-      // Check for brand new emergencies to trigger push notifications
-      if (_hasInitialLoaded && showNotification) {
+      final currentSeenAnomalyIds = Set<String>.from(state.seenAnomalyIds);
+      final currentSeenEmergencyIds = Set<String>.from(state.seenEmergencyIds);
+      final currentSeenLeftFlatVisitorIds =
+          Set<String>.from(state.seenLeftFlatVisitorIds);
+      final currentSeenExitedVisitorIds =
+          Set<String>.from(state.seenExitedVisitorIds);
+      final currentSeenAssignedLockerIds =
+          Set<int>.from(state.seenAssignedLockerIds);
+
+      // On initial load or user switch, populate baseline sets so historical alerts aren't spammed,
+      // but do NOT mark active PARCEL_MISSING as seen so every user (guards, admin, residents) receives the notification!
+      if (!_hasInitialLoaded || isNewUserSession) {
+        for (final a in latestAnomalies) {
+          if (a.type != 'PARCEL_MISSING') {
+            currentSeenAnomalyIds.add(a.alertKey);
+          }
+        }
+        currentSeenEmergencyIds.addAll(latestEmergencies.map((e) => e.id));
+        currentSeenLeftFlatVisitorIds.addAll(
+            latestVisitors.where((v) => v.hasLeftFlat).map((v) => v.id));
+        currentSeenExitedVisitorIds.addAll(latestVisitors
+            .where((v) => v.hasExited || v.status == 'exited')
+            .map((v) => v.id));
+      }
+
+      if (showNotification) {
+        // 1. Check for brand new emergencies to trigger push notifications
         for (final em in latestEmergencies) {
-          if (!state.seenEmergencyIds.contains(em.id) &&
-              !state.emergencies.any((existing) => existing.id == em.id)) {
-            // Trigger local push notification
+          if (!currentSeenEmergencyIds.contains(em.id)) {
+            currentSeenEmergencyIds.add(em.id);
             final typeLabel = em.type.toUpperCase().replaceAll('_', ' ');
             final triggerDesc = em.triggeredName != null
                 ? 'by ${em.triggeredName} (${em.triggeredFlat ?? em.role ?? ''})'
@@ -128,15 +157,23 @@ class AlertsNotifier extends Notifier<AlertsState> {
           }
         }
 
-        // Check for brand new critical anomalies
+        // 2. Check for brand new anomalies (including PARCEL_MISSING)
         for (final anom in latestAnomalies) {
-          final anomId = '${anom.type}_${anom.phone ?? anom.message}';
-          if (!state.seenAnomalyIds.contains(anomId) &&
-              !state.anomalies.any((existing) =>
-                  '${existing.type}_${existing.phone ?? existing.message}' == anomId)) {
-            if (anom.isCritical || anom.isHigh) {
+          final anomKey = anom.alertKey;
+          if (!currentSeenAnomalyIds.contains(anomKey)) {
+            currentSeenAnomalyIds.add(anomKey);
+            if (anom.type == 'PARCEL_MISSING') {
+              final lockerNum = anom.lockerId != null
+                  ? 'Locker #${anom.lockerId}'
+                  : 'Smart Locker';
               await _notificationService.showNotification(
-                id: anomId.hashCode,
+                id: anomKey.hashCode,
+                title: '🚨 PARCEL MISSING: $lockerNum',
+                body: anom.message,
+              );
+            } else if (anom.isCritical || anom.isHigh) {
+              await _notificationService.showNotification(
+                id: anomKey.hashCode,
                 title: '⚠️ Security Anomaly Detected',
                 body: anom.message,
               );
@@ -144,60 +181,84 @@ class AlertsNotifier extends Notifier<AlertsState> {
           }
         }
 
-        // Visitor transitions
-        if (!isNewUserSession) {
-          // Guard/Admin: notify when resident marks visitor left flat
-          if (user.isGuard || user.isAdmin) {
-            for (final v in latestVisitors) {
-              if (v.hasLeftFlat && !v.hasExited) {
-                if (!state.seenLeftFlatVisitorIds.contains(v.id)) {
-                  await _notificationService.showNotification(
-                    id: ('left_flat_${v.id}').hashCode,
-                    title: '🚶 Visitor Left Flat ${v.flat}',
-                    body:
-                        '${v.name} has left flat ${v.flat} and is heading to the gate.',
-                  );
-                }
+        // 3. Visitor transitions
+        // Guard/Admin: notify when resident marks visitor left flat
+        if (user.isGuard || user.isAdmin) {
+          for (final v in latestVisitors) {
+            if (v.hasLeftFlat && !v.hasExited) {
+              if (!currentSeenLeftFlatVisitorIds.contains(v.id)) {
+                currentSeenLeftFlatVisitorIds.add(v.id);
+                await _notificationService.showNotification(
+                  id: ('left_flat_${v.id}').hashCode,
+                  title: '🚶 Visitor Left Flat ${v.flat}',
+                  body:
+                      '${v.name} has left flat ${v.flat} and is heading to the gate.',
+                );
               }
             }
           }
+        }
 
-          // Resident: notify when guard confirms visitor gate exit
-          if (user.isResident) {
-            for (final v in latestVisitors) {
-              if (v.hasExited || v.status == 'exited') {
-                if (!state.seenExitedVisitorIds.contains(v.id)) {
-                  await _notificationService.showNotification(
-                    id: ('exit_${v.id}').hashCode,
-                    title: '🚪 Visitor Left Main Gate',
-                    body:
-                        '${v.name} has exited the society through the main gate.',
-                  );
-                }
+        // Resident: notify when guard confirms visitor gate exit
+        if (user.isResident) {
+          for (final v in latestVisitors) {
+            if (v.hasExited || v.status == 'exited') {
+              if (!currentSeenExitedVisitorIds.contains(v.id)) {
+                currentSeenExitedVisitorIds.add(v.id);
+                await _notificationService.showNotification(
+                  id: ('exit_${v.id}').hashCode,
+                  title: '🚪 Visitor Left Main Gate',
+                  body:
+                      '${v.name} has exited the society through the main gate.',
+                );
               }
             }
           }
         }
       }
 
-      final allLeftFlatIds = latestVisitors
-          .where((v) => v.hasLeftFlat)
-          .map((v) => v.id)
-          .toSet();
-      final allExitedIds = latestVisitors
-          .where((v) => v.hasExited || v.status == 'exited')
-          .map((v) => v.id)
-          .toSet();
+      // 4. Check for smart locker assignments for resident
+      Set<int> myCurrentLockerIds = {};
+      if (user.isResident) {
+        try {
+          final lockerRepo = ref.read(lockerRepositoryProvider);
+          final allLockers = await lockerRepo.getLockers();
+          final myOccupiedLockers = allLockers
+              .where((l) =>
+                  l.isOccupied &&
+                  (l.resident?.trim().toUpperCase() ==
+                      user.flat.trim().toUpperCase()))
+              .toList();
+
+          myCurrentLockerIds = myOccupiedLockers.map((l) => l.id).toSet();
+
+          if (!_hasInitialLoaded || isNewUserSession) {
+            currentSeenAssignedLockerIds.addAll(myCurrentLockerIds);
+          } else if (showNotification) {
+            for (final l in myOccupiedLockers) {
+              if (!currentSeenAssignedLockerIds.contains(l.id)) {
+                currentSeenAssignedLockerIds.add(l.id);
+                await _notificationService.showNotification(
+                  id: ('locker_${l.id}').hashCode,
+                  title: '📦 Package Delivered: Locker #${l.id}',
+                  body:
+                      'A package has been placed in Smart Locker #${l.id} for your flat.',
+                );
+              }
+            }
+          }
+        } catch (_) {}
+      }
 
       state = state.copyWith(
         anomalies: latestAnomalies,
         emergencies: latestEmergencies,
-        seenLeftFlatVisitorIds: isNewUserSession
-            ? allLeftFlatIds
-            : <String>{...state.seenLeftFlatVisitorIds, ...allLeftFlatIds},
-        seenExitedVisitorIds: isNewUserSession
-            ? allExitedIds
-            : <String>{...state.seenExitedVisitorIds, ...allExitedIds},
+        seenAnomalyIds: currentSeenAnomalyIds,
+        seenEmergencyIds: currentSeenEmergencyIds,
+        seenLeftFlatVisitorIds: currentSeenLeftFlatVisitorIds,
+        seenExitedVisitorIds: currentSeenExitedVisitorIds,
+        seenAssignedLockerIds:
+            currentSeenAssignedLockerIds.intersection(myCurrentLockerIds),
       );
 
       _hasInitialLoaded = true;
@@ -208,7 +269,7 @@ class AlertsNotifier extends Notifier<AlertsState> {
 
   void markAnomaliesSeen() {
     final allAnomalyIds = state.anomalies
-        .map((a) => '${a.type}_${a.phone ?? a.message}')
+        .map((a) => a.alertKey)
         .toSet();
     state = state.copyWith(
       seenAnomalyIds: <String>{...state.seenAnomalyIds, ...allAnomalyIds},

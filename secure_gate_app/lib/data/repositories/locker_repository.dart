@@ -6,6 +6,7 @@ abstract class LockerRepository {
   Future<List<Locker>> getLockers();
   Future<String> assignLocker(int id, String resident);
   Future<void> releaseLocker(int id);
+  Future<void> reportMissingParcel(int id, String flat);
 }
 
 class ApiLockerRepository implements LockerRepository {
@@ -48,5 +49,13 @@ class ApiLockerRepository implements LockerRepository {
   @override
   Future<void> releaseLocker(int id) async {
     await _client.post('/lockers/$id/release');
+  }
+
+  @override
+  Future<void> reportMissingParcel(int id, String flat) async {
+    await _client.post(
+      '/lockers/$id/report-missing',
+      data: {'flat': flat},
+    );
   }
 }
