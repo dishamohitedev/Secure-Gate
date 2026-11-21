@@ -1,5 +1,8 @@
+import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme/tokens.dart';
@@ -21,8 +24,60 @@ class PassScreen extends StatelessWidget {
         '⏰ Expected Time: ${entry.time}\n'
         '🎯 Purpose: ${entry.purpose}\n\n'
         '🔑 6-Digit Gate Pass Code: ${entry.otp}\n\n'
-        'Show this code or QR pass at the security gate for seamless entry.';
+        'Show this QR pass or code at the security gate for seamless entry.';
 
+    try {
+      const double imageSize = 640;
+      const double padding = 40;
+      const double qrSize = imageSize - (padding * 2);
+
+      final qrPainter = QrPainter(
+        data: entry.otp,
+        version: QrVersions.auto,
+        gapless: true,
+        eyeStyle: const QrEyeStyle(
+          eyeShape: QrEyeShape.square,
+          color: Color(0xFF000000),
+        ),
+        dataModuleStyle: const QrDataModuleStyle(
+          dataModuleShape: QrDataModuleShape.square,
+          color: Color(0xFF000000),
+        ),
+      );
+
+      // Record a solid white background card behind the QR code
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+
+      // 1. Fill solid white background
+      final bgPaint = Paint()..color = const Color(0xFFFFFFFF);
+      canvas.drawRect(const Rect.fromLTWH(0, 0, imageSize, imageSize), bgPaint);
+
+      // 2. Draw the QR code centered on the canvas
+      canvas.save();
+      canvas.translate(padding, padding);
+      qrPainter.paint(canvas, const Size(qrSize, qrSize));
+      canvas.restore();
+
+      final picture = recorder.endRecording();
+      final image = await picture.toImage(imageSize.toInt(), imageSize.toInt());
+      final picData = await image.toByteData(format: ui.ImageByteFormat.png);
+
+      if (picData != null) {
+        final tempDir = await getTemporaryDirectory();
+        final qrFile = File('${tempDir.path}/securegate_pass_${entry.otp}.png');
+        await qrFile.writeAsBytes(picData.buffer.asUint8List(), flush: true);
+
+        await SharePlus.instance.share(ShareParams(
+          text: text,
+          subject: 'Secure Gate Pass for Flat ${entry.flat}',
+          files: [XFile(qrFile.path, mimeType: 'image/png')],
+        ));
+        return;
+      }
+    } catch (_) {}
+
+    // Fallback to text share if image generation fails
     try {
       await SharePlus.instance.share(ShareParams(
         text: text,

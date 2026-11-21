@@ -23,7 +23,7 @@ class ApiException implements Exception {
           e.type == DioExceptionType.sendTimeout;
       if (net) {
         return const ApiException(
-          message: "Can't reach the server. Make sure your phone and PC are on the same Wi-Fi (http://10.88.116.89:5000) or check Server Settings.",
+          message: "Can't reach the server. Make sure your phone and PC are on the same Wi-Fi (http://192.168.1.43:5000) or check Server Settings.",
           offline: true,
         );
       }

@@ -53,9 +53,9 @@ class ApiClient {
 
   List<String> _candidateUrls(String current) {
     const list = [
-      'http://10.88.116.89:5000/api',
-      'http://127.0.0.1:5000/api',
       'http://192.168.1.43:5000/api',
+      'http://127.0.0.1:5000/api',
+      'http://10.88.116.89:5000/api',
       'http://10.0.2.2:5000/api',
     ];
     return list.where((u) => u != current).toList();
