@@ -6,10 +6,12 @@ import '../../core/utils/validators.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/walkin_request.dart';
 import '../../data/models/pre_registration.dart';
+import '../../data/models/vendor.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/section_header.dart';
+import '../vendors/vendors_tab.dart' show vendorsListProvider;
 
 final entryQueueProvider =
     FutureProvider.autoDispose<List<WalkinRequest>>((ref) async {
@@ -36,6 +38,14 @@ class _EntryTabState extends ConsumerState<EntryTab>
   final _purposeController = TextEditingController();
   bool _isSubmittingWalkin = false;
 
+  // Vendor entry form controllers
+  final _vendorFormKey = GlobalKey<FormState>();
+  final _vendorIdController = TextEditingController();
+  final _vendorFlatController = TextEditingController();
+  final _vendorPurposeController = TextEditingController();
+  Vendor? _matchedVendor;
+  bool _isSubmittingVendor = false;
+
   // OTP verify controllers
   final _otpFormKey = GlobalKey<FormState>();
   final _otpController = TextEditingController();
@@ -45,7 +55,7 @@ class _EntryTabState extends ConsumerState<EntryTab>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -56,7 +66,89 @@ class _EntryTabState extends ConsumerState<EntryTab>
     _flatController.dispose();
     _purposeController.dispose();
     _otpController.dispose();
+    _vendorIdController.dispose();
+    _vendorFlatController.dispose();
+    _vendorPurposeController.dispose();
     super.dispose();
+  }
+
+  void _lookupVendor(String query, List<Vendor> allVendors) {
+    final clean = query.trim().toUpperCase();
+    if (clean.isEmpty) {
+      setState(() => _matchedVendor = null);
+      return;
+    }
+    final match = allVendors.where((v) {
+      return v.badge.toUpperCase() == clean ||
+          v.id.toUpperCase() == clean ||
+          v.phone == query.trim() ||
+          v.name.toUpperCase() == clean ||
+          v.badge.toUpperCase().contains(clean) ||
+          v.name.toUpperCase().contains(clean);
+    }).firstOrNull;
+
+    setState(() {
+      _matchedVendor = match;
+      if (match != null && _vendorPurposeController.text.isEmpty) {
+        _vendorPurposeController.text = 'Service: ${match.category}';
+      }
+    });
+  }
+
+  Future<void> _submitVendorWalkin() async {
+    if (!_vendorFormKey.currentState!.validate()) return;
+    if (_matchedVendor == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select or enter a valid Vendor ID (e.g. VND-001)'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+    setState(() => _isSubmittingVendor = true);
+
+    try {
+      final repo = ref.read(visitorRepositoryProvider);
+      final vendor = _matchedVendor!;
+      final flat = _vendorFlatController.text.trim();
+      final purpose = _vendorPurposeController.text.trim().isEmpty
+          ? 'Service: ${vendor.category} (${vendor.badge})'
+          : _vendorPurposeController.text.trim();
+
+      await repo.addWalkinRequest(
+        name: '[Vendor] ${vendor.name} (${vendor.badge})',
+        phone: vendor.phone,
+        flat: flat,
+        purpose: purpose,
+      );
+
+      _vendorIdController.clear();
+      _vendorFlatController.clear();
+      _vendorPurposeController.clear();
+      setState(() => _matchedVendor = null);
+
+      ref.invalidate(entryQueueProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Entry request sent for ${vendor.name} to Flat $flat!'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmittingVendor = false);
+    }
   }
 
   Future<void> _submitWalkin() async {
@@ -175,7 +267,8 @@ class _EntryTabState extends ConsumerState<EntryTab>
             labelColor: AppColors.guardPrimary,
             unselectedLabelColor: AppColors.textDarkSecondary,
             tabs: const [
-              Tab(text: 'Walk-In Request'),
+              Tab(text: 'Visitor Walk-In'),
+              Tab(text: 'Vendor Entry'),
               Tab(text: 'Verify OTP / QR'),
             ],
           ),
@@ -184,9 +277,11 @@ class _EntryTabState extends ConsumerState<EntryTab>
       body: TabBarView(
         controller: _tabController,
         children: [
-          // Tab 1: Walk-in form + walkin approval queue
+          // Tab 1: Visitor Walk-in
           _buildWalkinTab(),
-          // Tab 2: Verify pre-registration OTP
+          // Tab 2: Vendor Entry (by Vendor ID)
+          _buildVendorEntryTab(),
+          // Tab 3: Verify pre-registration OTP
           _buildVerifyOtpTab(),
         ],
       ),
@@ -194,8 +289,6 @@ class _EntryTabState extends ConsumerState<EntryTab>
   }
 
   Widget _buildWalkinTab() {
-    final queueAsync = ref.watch(entryQueueProvider);
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -292,93 +385,383 @@ class _EntryTabState extends ConsumerState<EntryTab>
             actionLabel: 'Refresh',
             onAction: () => ref.invalidate(entryQueueProvider),
           ),
-          queueAsync.when(
-            data: (queue) {
-              if (queue.isEmpty) {
-                return const GlassCard(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Center(
-                      child: Text(
-                        'No active walk-in requests.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textDarkSecondary,
+          _buildQueueWidget(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVendorEntryTab() {
+    final vendorsAsync = ref.watch(vendorsListProvider);
+    final allVendors = vendorsAsync.value ?? [];
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GlassCard(
+            borderColor: AppColors.guardPrimary.withValues(alpha: 0.4),
+            child: Form(
+              key: _vendorFormKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.guardPrimary.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(
+                          Icons.badge_outlined,
+                          color: AppColors.guardPrimary,
+                          size: 24,
                         ),
                       ),
-                    ),
-                  ),
-                );
-              }
-
-              return Column(
-                children: queue.map((req) {
-                  return GlassCard(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${req.name} (${req.flat})',
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
+                              'Log Vendor Walk-In',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'Poppins',
                               ),
                             ),
-                            StatusBadge(status: req.status),
+                            Text(
+                              'Insert Vendor ID to auto-load credentials',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textDarkSecondary,
+                              ),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${req.phone} • ${req.purpose} • ${Formatters.relativeTime(req.time)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textDarkSecondary,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Quick picker dropdown
+                  if (allVendors.isNotEmpty) ...[
+                    DropdownButtonFormField<Vendor>(
+                      value: _matchedVendor,
+                      decoration: const InputDecoration(
+                        labelText: 'Select Registered Vendor',
+                        prefixIcon: Icon(Icons.people_outline),
+                        contentPadding:
+                            EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      ),
+                      isExpanded: true,
+                      hint: const Text('Choose from registered vendors',
+                          style: TextStyle(fontSize: 13)),
+                      items: allVendors.map((v) {
+                        return DropdownMenuItem<Vendor>(
+                          value: v,
+                          child: Text(
+                            '${v.badge} • ${v.name} (${v.category})',
+                            style: const TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        if (req.isApproved) ...[
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed: () async {
-                                final repo =
-                                    ref.read(visitorRepositoryProvider);
-                                await repo.grantWalkinEntry(req.id);
-                                ref.invalidate(entryQueueProvider);
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                          'Gate entry granted for ${req.name}!'),
-                                      backgroundColor: AppColors.success,
+                        );
+                      }).toList(),
+                      onChanged: (selected) {
+                        if (selected != null) {
+                          _vendorIdController.text = selected.badge;
+                          setState(() {
+                            _matchedVendor = selected;
+                            if (_vendorPurposeController.text.isEmpty) {
+                              _vendorPurposeController.text =
+                                  'Service: ${selected.category}';
+                            }
+                          });
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // Vendor ID text field
+                  TextFormField(
+                    controller: _vendorIdController,
+                    validator: (v) {
+                      if (_matchedVendor == null &&
+                          (v == null || v.trim().isEmpty)) {
+                        return 'Vendor ID / Badge is required';
+                      }
+                      return null;
+                    },
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(
+                      labelText: 'Vendor ID / Badge (e.g. VND-001)',
+                      hintText: 'Enter badge e.g. VND-001',
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.search),
+                        onPressed: () => _lookupVendor(
+                            _vendorIdController.text, allVendors),
+                        tooltip: 'Lookup Vendor ID',
+                      ),
+                    ),
+                    onChanged: (val) => _lookupVendor(val, allVendors),
+                  ),
+
+                  // Matched vendor details preview card
+                  if (_matchedVendor != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.guardPrimary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(AppRadii.sm),
+                        border: Border.all(
+                            color: AppColors.guardPrimary
+                                .withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundColor:
+                                AppColors.guardPrimary.withValues(alpha: 0.2),
+                            child: const Icon(Icons.storefront_rounded,
+                                color: AppColors.guardPrimary, size: 20),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        _matchedVendor!.name,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                  );
-                                }
-                              },
-                              icon: const Icon(Icons.check_circle_outline),
-                              label: const Text('Grant Gate Entry'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.success,
-                                foregroundColor: Colors.white,
-                              ),
+                                    if (_matchedVendor!.verified)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.success
+                                              .withValues(alpha: 0.2),
+                                          borderRadius:
+                                              BorderRadius.circular(4),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.check_circle,
+                                                size: 10,
+                                                color: AppColors.success),
+                                            SizedBox(width: 3),
+                                            Text(
+                                              'VERIFIED',
+                                              style: TextStyle(
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: AppColors.success),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${_matchedVendor!.category} • Badge: ${_matchedVendor!.badge} • 📞 ${_matchedVendor!.phone}',
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.textDarkSecondary),
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.star_rounded,
+                                        size: 14, color: AppColors.warning),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      '${_matchedVendor!.averageRating > 0 ? _matchedVendor!.averageRating.toStringAsFixed(1) : "New"} (${_matchedVendor!.reviews.length} reviews)',
+                                      style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '${_matchedVendor!.visits} visits',
+                                      style: const TextStyle(
+                                          fontSize: 11,
+                                          color: AppColors.textDarkSecondary),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  );
-                }).toList(),
-              );
-            },
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Text('Error loading queue: $e'),
+                  ],
+
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _vendorFlatController,
+                          validator: (v) =>
+                              Validators.required(v, 'Target Flat'),
+                          decoration: const InputDecoration(
+                            labelText: 'Destination Flat (e.g. A-101)',
+                            prefixIcon: Icon(Icons.door_front_door_outlined),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _vendorPurposeController,
+                          decoration: const InputDecoration(
+                            labelText: 'Service Purpose',
+                            prefixIcon: Icon(Icons.build_outlined),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed:
+                        _isSubmittingVendor ? null : _submitVendorWalkin,
+                    icon: const Icon(Icons.send_rounded),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.guardPrimary,
+                      foregroundColor: Colors.white,
+                    ),
+                    label: _isSubmittingVendor
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Text('Send Vendor Approval Request'),
+                  ),
+                ],
+              ),
+            ),
           ),
+          const SizedBox(height: 20),
+
+          // Walk-in Queue below
+          SectionHeader(
+            title: 'Approval Queue',
+            actionLabel: 'Refresh',
+            onAction: () => ref.invalidate(entryQueueProvider),
+          ),
+          _buildQueueWidget(),
         ],
       ),
+    );
+  }
+
+  Widget _buildQueueWidget() {
+    final queueAsync = ref.watch(entryQueueProvider);
+
+    return queueAsync.when(
+      data: (queue) {
+        if (queue.isEmpty) {
+          return const GlassCard(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: Text(
+                  'No active walk-in requests.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textDarkSecondary,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          children: queue.map((req) {
+            return GlassCard(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${req.name} (${req.flat})',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      StatusBadge(status: req.status),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${req.phone} • ${req.purpose} • ${Formatters.relativeTime(req.time)}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textDarkSecondary,
+                    ),
+                  ),
+                  if (req.isApproved) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          final repo = ref.read(visitorRepositoryProvider);
+                          await repo.grantWalkinEntry(req.id);
+                          ref.invalidate(entryQueueProvider);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                    'Gate entry granted for ${req.name}!'),
+                                backgroundColor: AppColors.success,
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: const Text('Grant Gate Entry'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.success,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }).toList(),
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Text('Error loading queue: $e'),
     );
   }
 

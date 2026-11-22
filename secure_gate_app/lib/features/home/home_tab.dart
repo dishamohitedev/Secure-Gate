@@ -18,6 +18,7 @@ import '../../shared/widgets/empty_state.dart';
 import '../../core/notifications/alerts_manager.dart';
 import '../../core/notifications/notification_service.dart';
 import '../logbook/logbook_tab.dart' show logbookVisitorsProvider;
+import '../vendors/rate_duty_dialog.dart';
 
 // Home state providers
 final homeStatsProvider = FutureProvider<SocietyStats>((ref) async {
@@ -1007,6 +1008,7 @@ class _RecentEntriesSection extends ConsumerWidget {
                                   backgroundColor: AppColors.success,
                                 ),
                               );
+                              await showRateDutyDialog(context, ref, v);
                             }
                           },
                           icon: const Icon(Icons.directions_walk_rounded,
@@ -1057,6 +1059,23 @@ class _RecentEntriesSection extends ConsumerWidget {
                             minimumSize: const Size(0, 32),
                             elevation: 0,
                           ),
+                        )
+                      else if (user?.isResident == true && v.hasLeftFlat)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            StatusBadge(status: effectiveStatus),
+                            const SizedBox(width: 6),
+                            IconButton(
+                              constraints: const BoxConstraints(),
+                              padding: const EdgeInsets.all(4),
+                              icon: const Icon(Icons.star_rounded,
+                                  color: AppColors.warning, size: 22),
+                              tooltip: 'Rate Service',
+                              onPressed: () =>
+                                  showRateDutyDialog(context, ref, v),
+                            ),
+                          ],
                         )
                       else
                         StatusBadge(status: effectiveStatus),

@@ -7,7 +7,7 @@ Firebase is still supported if serviceAccountKey.json is present.
 
 from flask import Flask, request, jsonify, session, send_from_directory
 from flask_cors import CORS
-import os, re, secrets, sqlite3
+import os, re, secrets, sqlite3, json
 from datetime import datetime, timedelta, timezone
 import jwt
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -286,6 +286,30 @@ def init_db():
             ]
             conn.executemany(
                 "INSERT INTO visitors VALUES (?,?,?,?,?,?,?,?,?,?,?)", visitors)
+
+        # Seed sample vendors if empty
+        cur = conn.execute("SELECT COUNT(*) FROM vendors")
+        if cur.fetchone()[0] == 0:
+            today_str = datetime.now().strftime("%Y-%m-%d")
+            sample_vendors = [
+                ("vnd_001", "Ramesh Nair", "9876500111", "Electrician", "VND-001", 1, 14, json.dumps([5, 4, 5, 5, 4]), today_str, "Certified residential electrician. Specializes in wiring, MCB switches, and appliance repair."),
+                ("vnd_002", "Sanjay Verma", "9876500333", "Plumber", "VND-002", 1, 9, json.dumps([5, 5, 4, 5]), today_str, "Expert in bathroom fittings, pipe leak repairs, RO installation, and drainage."),
+                ("vnd_003", "Sunita Devi", "9876500444", "Housekeeping", "VND-003", 1, 28, json.dumps([5, 5, 5, 4, 5]), today_str, "Daily flat cleaning, kitchen scrubbing, deep cleaning, and dusting."),
+                ("vnd_004", "Mohammad Arif", "9876500555", "Carpenter", "VND-004", 1, 6, json.dumps([4, 4, 5]), today_str, "Furniture repair, door hinges, lock installations, and modular cabinetry."),
+                ("vnd_005", "Vikram Singh", "9876500666", "AC Technician", "VND-005", 1, 11, json.dumps([5, 4, 4, 5]), today_str, "AC servicing, split/window installation, gas refilling, and coil cleaning."),
+                ("vnd_006", "Gopal Yadav", "9876500777", "Milk Delivery", "VND-006", 1, 45, json.dumps([5, 5, 5, 5, 4]), today_str, "Morning fresh milk, curd, and organic dairy door delivery."),
+                ("vnd_007", "Kishore Lal", "9876500888", "Laundry", "VND-007", 0, 5, json.dumps([4, 4]), today_str, "Doorstep laundry pickup, dry cleaning, and express steam pressing.")
+            ]
+            conn.executemany("INSERT INTO vendors VALUES (?,?,?,?,?,?,?,?,?,?)", sample_vendors)
+
+            sample_reviews = [
+                ("vr_001", "vnd_001", 5, "Quickly fixed the kitchen MCB trip and checked all sockets.", "resident_a101", "resident", now_iso()),
+                ("vr_002", "vnd_001", 4, "Punctual and carried necessary replacement fuses.", "resident_b202", "resident", now_iso()),
+                ("vr_003", "vnd_002", 5, "Fixed the leaking basin pipe in 15 minutes. Very professional.", "resident_a101", "resident", now_iso()),
+                ("vr_004", "vnd_003", 5, "Very thorough and spotless floor cleaning.", "resident_b202", "resident", now_iso()),
+                ("vr_005", "vnd_005", 5, "AC cooling restored perfectly after coil servicing.", "resident_a101", "resident", now_iso()),
+            ]
+            conn.executemany("INSERT INTO vendor_reviews VALUES (?,?,?,?,?,?,?)", sample_reviews)
 
     print(f"✅  SQLite database ready: {DB_PATH}")
 
@@ -607,6 +631,71 @@ def exit_visitor(vid):
                 "UPDATE visitors SET exit_time=?, status='exited' WHERE id=?",
                 (t, vid))
     return jsonify(success=True, exit_time=t)
+
+
+@app.route("/api/visitors/<vid>/rate", methods=["POST"])
+def rate_visitor(vid):
+    user, err = require(["resident", "admin"])
+    if err:
+        return jsonify(success=False, message="Voting and rating is reserved for residents and society admin. Guards cannot vote."), 403
+    d = request.get_json() or {}
+    try:
+        stars = int(d.get("stars", 5))
+    except (TypeError, ValueError):
+        stars = 5
+    comment = (d.get("comment") or "").strip()
+    if not 1 <= stars <= 5:
+        return jsonify(success=False, message="Stars must be 1-5"), 400
+
+    v = _visitor(vid)
+    if not v:
+        return jsonify(success=False, message="Visitor not found"), 404
+
+    # Enforce: rating only when person leaves the home after performing duty
+    if not v.get("left_flat_time"):
+        return jsonify(
+            success=False,
+            message="Rating is only allowed after the person leaves your home after performing duty."
+        ), 400
+
+    if user["role"] == "resident":
+        flat = (user.get("flat") or "").strip().upper()
+        if (v.get("flat") or "").strip().upper() != flat:
+            return jsonify(success=False, message="You can only rate visitors for your flat"), 403
+
+    ph = normalize_phone(v.get("phone", ""))
+    now = now_iso()
+    today = datetime.now().strftime("%Y-%m-%d")
+
+    with get_db() as conn:
+        v_row = conn.execute("SELECT * FROM vendors WHERE phone=?", (ph,)).fetchone()
+        if not v_row:
+            v_row = conn.execute("SELECT * FROM vendors WHERE LOWER(name)=LOWER(?)", (v.get("name",""),)).fetchone()
+
+        if v_row:
+            v_dict = row_to_dict(v_row)
+            vendor_id = v_dict["id"]
+            ratings = json.loads(v_dict["ratings"] or "[]")
+            ratings.append(stars)
+            conn.execute("UPDATE vendors SET ratings=?, visits=visits+1, last_seen=? WHERE id=?",
+                         (json.dumps(ratings), today, vendor_id))
+        else:
+            vendor_id = f"vnd{secrets.token_hex(4)}"
+            count = conn.execute("SELECT COUNT(*) FROM vendors").fetchone()[0]
+            badge = f"VND-{str(count+1).zfill(3)}"
+            category = v.get("purpose") or "Service"
+            conn.execute(
+                "INSERT INTO vendors (id,name,phone,category,badge,verified,visits,ratings,last_seen,notes) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (vendor_id, v.get("name",""), ph, category, badge, 0, 1, json.dumps([stars]), today, f"Registered via flat {v.get('flat')} visit")
+            )
+
+        review_id = f"vr{secrets.token_hex(5)}"
+        conn.execute(
+            "INSERT INTO vendor_reviews (id,vendor_id,stars,comment,by_user,by_role,created_at) VALUES (?,?,?,?,?,?,?)",
+            (review_id, vendor_id, stars, comment, user.get("username"), user.get("role"), now)
+        )
+
+    return jsonify(success=True, message="Rating submitted successfully", vendor_id=vendor_id)
 
 
 # ─────────────────────────────────────────────────────────
@@ -1001,9 +1090,37 @@ def list_vendors():
         v["reviews"] = reviews_by_vendor.get(v["id"], [])
     return jsonify(success=True, vendors=rows)
 
+@app.route("/api/vendors/lookup", methods=["GET"])
+def lookup_vendor():
+    user, err = require(["guard", "admin", "resident"])
+    if err: return err
+    q = (request.args.get("badge") or request.args.get("q") or request.args.get("id") or "").strip()
+    if not q:
+        return jsonify(success=False, message="Badge, ID, or query parameter required"), 400
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT * FROM vendors WHERE UPPER(badge)=UPPER(?) OR UPPER(id)=UPPER(?) OR phone=? OR LOWER(name)=LOWER(?)",
+            (q, q, q, q)
+        ).fetchone()
+        if not row:
+            row = conn.execute(
+                "SELECT * FROM vendors WHERE UPPER(badge) LIKE UPPER(?) OR LOWER(name) LIKE LOWER(?) LIMIT 1",
+                (f"%{q}%", f"%{q}%")
+            ).fetchone()
+        if not row:
+            return jsonify(success=False, message=f"No vendor found matching '{q}'"), 404
+        v = row_to_dict(row)
+        v["ratings"] = json.loads(v["ratings"] or "[]")
+        reviews = rows_to_list(conn.execute(
+            "SELECT vendor_id, stars, comment, by_user, by_role, created_at FROM vendor_reviews WHERE vendor_id=? ORDER BY created_at DESC",
+            (v["id"],)
+        ).fetchall())
+        v["reviews"] = reviews
+        return jsonify(success=True, vendor=v)
+
 @app.route("/api/vendors", methods=["POST"])
 def add_vendor():
-    user, err = require(["guard","admin"])
+    user, err = require(["guard","admin","resident"])
     if err: return err
     import json
     d = request.get_json() or {}
@@ -1035,9 +1152,9 @@ def remove_vendor(vid):
 
 @app.route("/api/vendors/<vid>/rate", methods=["POST"])
 def rate_vendor(vid):
-    user, err = require()
-    if err: return err
-    import json
+    user, err = require(["resident", "admin"])
+    if err:
+        return jsonify(success=False, message="Voting and rating is reserved for residents and society admin. Guards cannot vote."), 403
     d = request.get_json() or {}
     stars = int(d.get("stars", 0))
     comment = d.get("comment", "").strip()
@@ -1045,6 +1162,24 @@ def rate_vendor(vid):
         return jsonify(success=False, message="Stars must be 1-5"), 400
     if len(comment) > 500:
         return jsonify(success=False, message="Comment is too long (max 500 chars)"), 400
+
+    # If resident is rating, check that this person visited their flat and left after performing duty
+    if user["role"] == "resident":
+        flat = (user.get("flat") or "").strip().upper()
+        with get_db() as conn:
+            row_chk = row_to_dict(conn.execute("SELECT * FROM vendors WHERE id=?", (vid,)).fetchone())
+            if not row_chk:
+                return jsonify(success=False, message="Vendor not found"), 404
+            ph = normalize_phone(row_chk.get("phone",""))
+            has_completed_duty = conn.execute(
+                "SELECT 1 FROM visitors WHERE UPPER(flat)=? AND (phone=? OR LOWER(name)=LOWER(?)) AND left_flat_time IS NOT NULL",
+                (flat, ph, row_chk.get("name",""))
+            ).fetchone()
+            if not has_completed_duty:
+                return jsonify(
+                    success=False,
+                    message="You can only give star ratings after this person visits your home and leaves after performing duty."
+                ), 403
 
     review = dict(
         id=f"vr{secrets.token_hex(5)}",

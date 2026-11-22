@@ -13,6 +13,11 @@ abstract class VisitorRepository {
     String? preRegId,
   });
   Future<void> markLeftFlat(String vid);
+  Future<void> rateVisitor({
+    required String vid,
+    required int stars,
+    required String comment,
+  });
   Future<void> confirmExit(String vid);
 
   Future<List<WalkinRequest>> getWalkinQueue();
@@ -100,6 +105,21 @@ class ApiVisitorRepository implements VisitorRepository {
   @override
   Future<void> markLeftFlat(String vid) async {
     await _client.patch('/visitors/$vid/left-flat');
+  }
+
+  @override
+  Future<void> rateVisitor({
+    required String vid,
+    required int stars,
+    required String comment,
+  }) async {
+    await _client.post(
+      '/visitors/$vid/rate',
+      data: {
+        'stars': stars,
+        'comment': comment,
+      },
+    );
   }
 
   @override

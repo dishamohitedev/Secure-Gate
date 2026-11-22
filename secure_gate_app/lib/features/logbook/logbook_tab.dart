@@ -8,6 +8,7 @@ import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../home/home_tab.dart' show homeRecentVisitorsProvider;
+import '../vendors/rate_duty_dialog.dart';
 
 class LogbookSearchNotifier extends Notifier<String> {
   @override
@@ -214,6 +215,7 @@ class LogbookTab extends ConsumerWidget {
                                           backgroundColor: AppColors.success,
                                         ),
                                       );
+                                      await showRateDutyDialog(context, ref, v);
                                     }
                                   },
                                   icon: const Icon(
@@ -227,6 +229,24 @@ class LogbookTab extends ConsumerWidget {
                                     padding: const EdgeInsets.symmetric(
                                         vertical: 10),
                                     elevation: 0,
+                                  ),
+                                ),
+                              ),
+                            if (user?.isResident == true && v.hasLeftFlat)
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () =>
+                                      showRateDutyDialog(context, ref, v),
+                                  icon: const Icon(Icons.star_rounded,
+                                      color: AppColors.warning, size: 18),
+                                  label: const Text('Rate Service / Duty'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.warning,
+                                    side: const BorderSide(
+                                        color: AppColors.warning),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
                                   ),
                                 ),
                               ),
@@ -333,13 +353,30 @@ class LogbookTab extends ConsumerWidget {
                         final repo = ref.read(visitorRepositoryProvider);
                         await repo.markLeftFlat(v.id);
                         ref.invalidate(logbookVisitorsProvider);
-                        if (ctx.mounted) Navigator.pop(ctx);
+                        ref.invalidate(homeRecentVisitorsProvider);
+                        if (ctx.mounted) {
+                          Navigator.pop(ctx);
+                          await showRateDutyDialog(context, ref, v);
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.warning,
                         foregroundColor: Colors.black,
                       ),
                       child: const Text('Mark Visitor Left My Flat'),
+                    ),
+                  if (user?.isResident == true && v.leftFlatTime != null)
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        showRateDutyDialog(context, ref, v);
+                      },
+                      icon: const Icon(Icons.star_rounded, color: Colors.black),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.warning,
+                        foregroundColor: Colors.black,
+                      ),
+                      label: const Text('Rate Service / Duty'),
                     ),
                   if ((user?.isGuard == true || user?.isAdmin == true))
                     ElevatedButton(
