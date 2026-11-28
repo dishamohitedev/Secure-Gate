@@ -6,6 +6,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/security_alert.dart';
 import '../../data/models/emergency.dart';
+import '../../data/models/trusted_phone.dart';
 import '../../data/repositories/providers.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/empty_state.dart';
@@ -25,6 +26,12 @@ final emergenciesProvider =
   return repo.getEmergencies();
 });
 
+final trustedPhonesProvider =
+    FutureProvider.autoDispose<List<TrustedPhone>>((ref) async {
+  final repo = ref.watch(analyticsRepositoryProvider);
+  return repo.getTrustedPhones();
+});
+
 class AlertsScreen extends ConsumerStatefulWidget {
   const AlertsScreen({super.key});
 
@@ -39,7 +46,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     // Mark the initially selected tab's items as seen
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(alertsManagerProvider.notifier).markAnomaliesSeen();
@@ -48,7 +55,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
       if (!_tabController.indexIsChanging) {
         if (_tabController.index == 0) {
           ref.read(alertsManagerProvider.notifier).markAnomaliesSeen();
-        } else {
+        } else if (_tabController.index == 1) {
           ref.read(alertsManagerProvider.notifier).markEmergenciesSeen();
         }
       }
@@ -82,7 +89,9 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.primary,
-          labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 12),
           tabs: [
             Tab(
               child: Row(
@@ -137,6 +146,9 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
                   ],
                 ],
               ),
+            ),
+            const Tab(
+              child: Text('Trusted List', style: TextStyle(fontSize: 13)),
             ),
           ],
         ),
@@ -294,14 +306,42 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
                                 user?.isResident == true) ...[
                               const SizedBox(height: 10),
                               OutlinedButton.icon(
-                                onPressed: () {
-                                  // Mark as trusted
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                          'Phone marked as trusted relative!'),
-                                    ),
-                                  );
+                                onPressed: () async {
+                                  final repo =
+                                      ref.read(analyticsRepositoryProvider);
+                                  final phone = a.phone ?? '';
+                                  final flat = user?.flat ?? (a.flats.isNotEmpty ? a.flats.first : '');
+                                  if (phone.isEmpty || flat.isEmpty) return;
+                                  try {
+                                    await repo.addTrustedPhone(
+                                        phone: phone, flat: flat);
+                                    ref.invalidate(alertsDataProvider);
+                                    ref.invalidate(trustedPhonesProvider);
+                                    ref.invalidate(homeStatsProvider);
+                                    await ref
+                                        .read(alertsManagerProvider.notifier)
+                                        .fetchAlerts();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                              'Phone $phone confirmed as trusted relative for flat $flat! Alert cleared.'),
+                                          backgroundColor: AppColors.secondary,
+                                        ),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text('Failed: $e'),
+                                          backgroundColor: AppColors.error,
+                                        ),
+                                      );
+                                    }
+                                  }
                                 },
                                 icon: const Icon(Icons.favorite_outline_rounded,
                                     size: 16),
@@ -458,6 +498,125 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen>
               },
               loading: () =>
                   const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Error: $e')),
+            ),
+          ),
+
+          // Tab 3: Trusted Relatives List
+          RefreshIndicator(
+            onRefresh: () async => ref.invalidate(trustedPhonesProvider),
+            child: ref.watch(trustedPhonesProvider).when(
+              data: (trustedList) {
+                // Filter by resident's flat if resident
+                final displayList = user?.isResident == true && (user?.flat.isNotEmpty ?? false)
+                    ? trustedList.where((t) => t.flat.toUpperCase() == user!.flat.toUpperCase()).toList()
+                    : trustedList;
+
+                if (displayList.isEmpty) {
+                  return const EmptyState(
+                    icon: Icons.favorite_border_rounded,
+                    title: 'No Trusted Relatives',
+                    message:
+                        'No frequent visitor numbers have been marked as trusted relatives yet. Marking a frequent visitor as a trusted relative exempts them from frequent visit security alerts.',
+                  );
+                }
+
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        '${displayList.length} Trusted Relative${displayList.length == 1 ? '' : 's'} Registered',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    ...displayList.map((t) {
+                      return GlassCard(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        borderColor: AppColors.secondary.withValues(alpha: 0.5),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.secondary.withValues(alpha: 0.15),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.favorite_rounded,
+                                color: AppColors.secondary,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.phone,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Flat: ${t.flat} • Confirmed by ${t.confirmedBy ?? 'Resident'}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textDarkSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (user?.isResident == true || user?.isAdmin == true)
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline_rounded,
+                                    color: AppColors.error, size: 20),
+                                tooltip: 'Remove from trusted',
+                                onPressed: () async {
+                                  if (t.id == null) return;
+                                  final repo = ref.read(analyticsRepositoryProvider);
+                                  try {
+                                    await repo.deleteTrustedPhone(t.id!);
+                                    ref.invalidate(trustedPhonesProvider);
+                                    ref.invalidate(alertsDataProvider);
+                                    ref.invalidate(homeStatsProvider);
+                                    await ref.read(alertsManagerProvider.notifier).fetchAlerts();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Removed from trusted relatives list'),
+                                          duration: Duration(seconds: 1),
+                                        ),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Failed to remove: $e'),
+                                          backgroundColor: AppColors.error,
+                                        ),
+                                      );
+                                    }
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text('Error: $e')),
             ),
           ),

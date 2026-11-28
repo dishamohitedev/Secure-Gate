@@ -13,6 +13,7 @@ class AlertsState {
   final Set<String> seenLeftFlatVisitorIds;
   final Set<String> seenExitedVisitorIds;
   final Set<int> seenAssignedLockerIds;
+  final Set<String> seenWalkinIds;
   final bool isLoading;
 
   const AlertsState({
@@ -23,6 +24,7 @@ class AlertsState {
     this.seenLeftFlatVisitorIds = const {},
     this.seenExitedVisitorIds = const {},
     this.seenAssignedLockerIds = const {},
+    this.seenWalkinIds = const {},
     this.isLoading = false,
   });
 
@@ -50,6 +52,7 @@ class AlertsState {
     Set<String>? seenLeftFlatVisitorIds,
     Set<String>? seenExitedVisitorIds,
     Set<int>? seenAssignedLockerIds,
+    Set<String>? seenWalkinIds,
     bool? isLoading,
   }) {
     return AlertsState(
@@ -63,6 +66,7 @@ class AlertsState {
           seenExitedVisitorIds ?? this.seenExitedVisitorIds,
       seenAssignedLockerIds:
           seenAssignedLockerIds ?? this.seenAssignedLockerIds,
+      seenWalkinIds: seenWalkinIds ?? this.seenWalkinIds,
       isLoading: isLoading ?? this.isLoading,
     );
   }
@@ -73,6 +77,7 @@ class AlertsNotifier extends Notifier<AlertsState> {
   Timer? _pollingTimer;
   bool _hasInitialLoaded = false;
   String? _lastTrackedUser;
+  final Set<String> _notifiedPushKeys = {};
 
   @override
   AlertsState build() {
@@ -119,13 +124,14 @@ class AlertsNotifier extends Notifier<AlertsState> {
           Set<String>.from(state.seenExitedVisitorIds);
       final currentSeenAssignedLockerIds =
           Set<int>.from(state.seenAssignedLockerIds);
+      final currentSeenWalkinIds = Set<String>.from(state.seenWalkinIds);
 
-      // On initial load or user switch, populate baseline sets so historical alerts aren't spammed,
-      // but do NOT mark active PARCEL_MISSING as seen so every user (guards, admin, residents) receives the notification!
+      // On initial load or user switch, initialize push baseline sets so historical alerts aren't spammed
       if (!_hasInitialLoaded || isNewUserSession) {
+        _notifiedPushKeys.clear();
         for (final a in latestAnomalies) {
           if (a.type != 'PARCEL_MISSING') {
-            currentSeenAnomalyIds.add(a.alertKey);
+            _notifiedPushKeys.add(a.alertKey);
           }
         }
         currentSeenEmergencyIds.addAll(latestEmergencies.map((e) => e.id));
@@ -160,8 +166,8 @@ class AlertsNotifier extends Notifier<AlertsState> {
         // 2. Check for brand new anomalies (including PARCEL_MISSING)
         for (final anom in latestAnomalies) {
           final anomKey = anom.alertKey;
-          if (!currentSeenAnomalyIds.contains(anomKey)) {
-            currentSeenAnomalyIds.add(anomKey);
+          if (!_notifiedPushKeys.contains(anomKey)) {
+            _notifiedPushKeys.add(anomKey);
             if (anom.type == 'PARCEL_MISSING') {
               final lockerNum = anom.lockerId != null
                   ? 'Locker #${anom.lockerId}'
@@ -250,6 +256,44 @@ class AlertsNotifier extends Notifier<AlertsState> {
         } catch (_) {}
       }
 
+      // 5. Check for gate entry requests (walkin queue) for residents (both visitors & vendors)
+      if (user.isResident) {
+        try {
+          final walkinQueue = await visitorRepo.getWalkinQueue();
+          final userFlat = user.flat.trim().toUpperCase();
+          final waitingRequests = walkinQueue.where((q) {
+            final isWaiting = q.status.toLowerCase() == 'waiting';
+            final matchesFlat =
+                userFlat.isEmpty || q.flat.trim().toUpperCase() == userFlat;
+            return isWaiting && matchesFlat;
+          }).toList();
+
+          if (!_hasInitialLoaded || isNewUserSession) {
+            currentSeenWalkinIds.addAll(waitingRequests.map((q) => q.id));
+          } else if (showNotification) {
+            for (final req in waitingRequests) {
+              if (!currentSeenWalkinIds.contains(req.id)) {
+                currentSeenWalkinIds.add(req.id);
+                final isVendor = req.name.startsWith('[Vendor]') ||
+                    req.purpose.toLowerCase().contains('vendor') ||
+                    req.purpose.toLowerCase().contains('service');
+                final title = isVendor
+                    ? '🔔 Vendor Entry Request: ${req.name}'
+                    : '🔔 Visitor Entry Request: ${req.name}';
+                final body =
+                    '${req.name} is at the main gate requesting entry for ${req.purpose}. Tap to approve or deny.';
+
+                await _notificationService.showNotification(
+                  id: ('walkin_${req.id}').hashCode,
+                  title: title,
+                  body: body,
+                );
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
       state = state.copyWith(
         anomalies: latestAnomalies,
         emergencies: latestEmergencies,
@@ -259,6 +303,7 @@ class AlertsNotifier extends Notifier<AlertsState> {
         seenExitedVisitorIds: currentSeenExitedVisitorIds,
         seenAssignedLockerIds:
             currentSeenAssignedLockerIds.intersection(myCurrentLockerIds),
+        seenWalkinIds: currentSeenWalkinIds,
       );
 
       _hasInitialLoaded = true;

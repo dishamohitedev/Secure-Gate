@@ -177,20 +177,35 @@ class VendorsTab extends ConsumerWidget {
                                           ],
                                         ),
                                       ),
-                                      IconButton(
-                                        icon: Icon(
-                                          isFav
-                                              ? Icons.star_rounded
-                                              : Icons.star_outline_rounded,
-                                          color: isFav
-                                              ? AppColors.warning
-                                              : AppColors.textDarkSecondary,
-                                        ),
-                                        onPressed: () async {
-                                          await prefs
-                                              .toggleFavoriteVendor(v.id);
-                                          ref.invalidate(vendorsListProvider);
-                                        },
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (user?.isAdmin == true)
+                                            IconButton(
+                                              icon: const Icon(
+                                                Icons.delete_outline_rounded,
+                                                color: AppColors.error,
+                                                size: 20,
+                                              ),
+                                              tooltip: 'Delete Vendor',
+                                              onPressed: () => _confirmDeleteVendor(context, ref, v),
+                                            ),
+                                          IconButton(
+                                            icon: Icon(
+                                              isFav
+                                                  ? Icons.star_rounded
+                                                  : Icons.star_outline_rounded,
+                                              color: isFav
+                                                  ? AppColors.warning
+                                                  : AppColors.textDarkSecondary,
+                                            ),
+                                            onPressed: () async {
+                                              await prefs
+                                                  .toggleFavoriteVendor(v.id);
+                                              ref.invalidate(vendorsListProvider);
+                                            },
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
@@ -266,6 +281,7 @@ class VendorsTab extends ConsumerWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -330,8 +346,8 @@ class VendorsTab extends ConsumerWidget {
                       icon: const Icon(Icons.confirmation_number_outlined),
                       label: const Text('Pre-Register / Book Visit Pass'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.residentPrimary,
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.black87,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -344,24 +360,36 @@ class VendorsTab extends ConsumerWidget {
                       if (user?.isGuard == true) {
                         return Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
+                              horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(
-                            color: AppColors.darkCard,
+                            color: isDark
+                                ? const Color(0xFF102E28)
+                                : const Color(0xFFF0FDF9),
                             borderRadius: BorderRadius.circular(AppRadii.sm),
-                            border: Border.all(color: AppColors.darkBorder),
+                            border: Border.all(
+                              color: isDark
+                                  ? AppColors.darkBorder
+                                  : const Color(0xFF99E7DA),
+                            ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.shield_outlined,
-                                  size: 16, color: AppColors.textDarkSecondary),
-                              SizedBox(width: 8),
+                                  size: 16,
+                                  color: isDark
+                                      ? AppColors.textDarkSecondary
+                                      : const Color(0xFF0F766E)),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Guard access: Voting is for residents & admin',
+                                  'Guard access: Voting & ratings are reserved for residents & admin',
                                   style: TextStyle(
                                       fontSize: 12,
-                                      color: AppColors.textDarkSecondary),
+                                      fontWeight: FontWeight.w500,
+                                      color: isDark
+                                          ? AppColors.textDarkSecondary
+                                          : const Color(0xFF0F766E)),
                                 ),
                               ),
                             ],
@@ -419,22 +447,125 @@ class VendorsTab extends ConsumerWidget {
                     },
                   ),
 
-                  // Admin Toggle Verify
+                  // Admin Actions
                   if (user?.isAdmin == true) ...[
                     const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: () async {
-                        final repo = ref.read(vendorRepositoryProvider);
-                        await repo.verifyVendor(v.id, !v.verified);
-                        ref.invalidate(vendorsListProvider);
-                        if (ctx.mounted) Navigator.pop(ctx);
-                      },
-                      child: Text(v.verified
-                          ? 'Revoke Verified Badge'
-                          : 'Grant Verified Badge'),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        TextButton.icon(
+                          icon: Icon(v.verified ? Icons.remove_moderator_rounded : Icons.verified_user_rounded, size: 18),
+                          onPressed: () async {
+                            final repo = ref.read(vendorRepositoryProvider);
+                            await repo.verifyVendor(v.id, !v.verified);
+                            ref.invalidate(vendorsListProvider);
+                            if (ctx.mounted) Navigator.pop(ctx);
+                          },
+                          label: Text(v.verified
+                              ? 'Revoke Badge'
+                              : 'Grant Badge'),
+                        ),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                          icon: const Icon(Icons.delete_forever_rounded, size: 18),
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            _confirmDeleteVendor(context, ref, v);
+                          },
+                          label: const Text('Delete Vendor'),
+                        ),
+                      ],
                     ),
                   ],
                   const Divider(height: 24),
+
+                  // Rating Summary Banner
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF102E28)
+                          : const Color(0xFFE8FAF6),
+                      borderRadius: BorderRadius.circular(AppRadii.md),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.secondary.withValues(alpha: 0.25)
+                            : const Color(0xFF99E7DA),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning.withValues(alpha: 0.2),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.star_rounded,
+                              color: AppColors.warning, size: 24),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    v.ratings.isNotEmpty
+                                        ? v.averageRating.toStringAsFixed(1)
+                                        : 'New',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      color: isDark
+                                          ? Colors.white
+                                          : const Color(0xFF0F766E),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '/ 5.0',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? AppColors.textDarkSecondary
+                                          : const Color(0xFF475569),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Row(
+                                    children: List.generate(
+                                      5,
+                                      (idx) => Icon(
+                                        idx < v.averageRating.round()
+                                            ? Icons.star_rounded
+                                            : Icons.star_outline_rounded,
+                                        size: 14,
+                                        color: AppColors.warning,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${v.ratings.length} total rating${v.ratings.length == 1 ? '' : 's'} • ${v.reviews.length} written review${v.reviews.length == 1 ? '' : 's'} • ${v.visits} visits',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: isDark
+                                      ? AppColors.textDarkSecondary
+                                      : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
 
                   const Text(
                     'Resident Reviews',
@@ -442,38 +573,124 @@ class VendorsTab extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   if (v.reviews.isEmpty)
-                    const Text(
-                      'No written reviews yet. Be the first to review!',
-                      style: TextStyle(
-                          fontSize: 12, color: AppColors.textDarkSecondary),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFF102E28)
+                            : const Color(0xFFF4FBF9),
+                        borderRadius: BorderRadius.circular(AppRadii.sm),
+                        border: Border.all(
+                          color: isDark
+                              ? AppColors.darkBorder
+                              : const Color(0xFFB5EADF),
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          'No written reviews yet. Be the first to review!',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: isDark
+                                ? AppColors.textDarkSecondary
+                                : const Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
                     )
                   else
                     ...v.reviews.map((r) => Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(10),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.darkCard,
-                            borderRadius: BorderRadius.circular(AppRadii.sm),
+                            color: isDark
+                                ? const Color(0xFF102E28)
+                                : const Color(0xFFF4FBF9),
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                            border: Border.all(
+                              color: isDark
+                                  ? AppColors.secondary.withValues(alpha: 0.3)
+                                  : const Color(0xFFB5EADF),
+                            ),
+                            boxShadow: isDark
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: const Color(0xFF00E5BE)
+                                          .withValues(alpha: 0.08),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                children: List.generate(
-                                  5,
-                                  (idx) => Icon(
-                                    idx < r.stars
-                                        ? Icons.star_rounded
-                                        : Icons.star_outline_rounded,
-                                    size: 16,
-                                    color: AppColors.warning,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      ...List.generate(
+                                        5,
+                                        (idx) => Icon(
+                                          idx < r.stars
+                                              ? Icons.star_rounded
+                                              : Icons.star_outline_rounded,
+                                          size: 16,
+                                          color: AppColors.warning,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        '${r.stars}.0',
+                                        style: const TextStyle(
+                                          color: AppColors.warning,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (r.createdAt.isNotEmpty)
+                                    Text(
+                                      r.createdAt.split('T').first,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                        color: isDark
+                                            ? AppColors.textDarkSecondary
+                                            : const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              if (r.byUser != null &&
+                                  r.byUser!.isNotEmpty) ...[
+                                const SizedBox(height: 5),
+                                Text(
+                                  'By ${r.byUser}${r.byRole != null ? ' (${r.byRole})' : ''}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF0D9488),
                                   ),
                                 ),
-                              ),
+                              ],
                               if (r.comment.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(r.comment,
-                                    style: const TextStyle(fontSize: 13)),
+                                const SizedBox(height: 6),
+                                Text(
+                                  r.comment,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF1E293B),
+                                    height: 1.3,
+                                  ),
+                                ),
                               ],
                             ],
                           ),
@@ -834,6 +1051,76 @@ class VendorsTab extends ConsumerWidget {
                 if (ctx.mounted) Navigator.pop(ctx);
               },
               child: const Text('Add Vendor'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _confirmDeleteVendor(
+      BuildContext context, WidgetRef ref, Vendor vendor) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+          ),
+          title: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded,
+                  color: AppColors.error, size: 24),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Delete Vendor',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Are you sure you want to completely delete "${vendor.name}" (${vendor.category})? This will remove all their records and reviews permanently.',
+            style: const TextStyle(fontSize: 14),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                final repo = ref.read(vendorRepositoryProvider);
+                try {
+                  await repo.removeVendor(vendor.id);
+                  ref.invalidate(vendorsListProvider);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Vendor "${vendor.name}" deleted successfully'),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Failed to delete vendor: $e'),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Delete Completely'),
             ),
           ],
         );

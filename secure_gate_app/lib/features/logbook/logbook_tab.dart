@@ -146,13 +146,17 @@ class LogbookTab extends ConsumerWidget {
                             mainAxisAlignment:
                                 MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                v.name,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+                              Expanded(
+                                child: Text(
+                                  v.name,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               StatusBadge(status: effectiveStatus),
                             ],
                           ),
@@ -165,9 +169,10 @@ class LogbookTab extends ConsumerWidget {
                             ),
                           ),
                           const Divider(height: 16),
-                          Row(
-                            mainAxisAlignment:
-                                MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            alignment: WrapAlignment.spaceBetween,
                             children: [
                               Text(
                                 'In: ${Formatters.formatTime(v.entryTime)}',
@@ -215,7 +220,9 @@ class LogbookTab extends ConsumerWidget {
                                           backgroundColor: AppColors.success,
                                         ),
                                       );
-                                      await showRateDutyDialog(context, ref, v);
+                                      if (v.isVendor) {
+                                        await showRateDutyDialog(context, ref, v);
+                                      }
                                     }
                                   },
                                   icon: const Icon(
@@ -232,24 +239,53 @@ class LogbookTab extends ConsumerWidget {
                                   ),
                                 ),
                               ),
-                            if (user?.isResident == true && v.hasLeftFlat)
-                              SizedBox(
-                                width: double.infinity,
-                                child: OutlinedButton.icon(
-                                  onPressed: () =>
-                                      showRateDutyDialog(context, ref, v),
-                                  icon: const Icon(Icons.star_rounded,
-                                      color: AppColors.warning, size: 18),
-                                  label: const Text('Rate Service / Duty'),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: AppColors.warning,
-                                    side: const BorderSide(
-                                        color: AppColors.warning),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 10),
+                            if (user?.isResident == true && v.hasLeftFlat && v.isVendor) ...[
+                              if (v.isRated)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.success.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(AppRadii.sm),
+                                    border: Border.all(
+                                        color: AppColors.success.withValues(alpha: 0.3)),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(Icons.check_circle_rounded,
+                                          color: AppColors.success, size: 16),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Duty Rated (${v.rating}★)',
+                                        style: const TextStyle(
+                                          color: AppColors.success,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () =>
+                                        showRateDutyDialog(context, ref, v),
+                                    icon: const Icon(Icons.star_rounded,
+                                        color: AppColors.warning, size: 18),
+                                    label: const Text('Rate Service / Duty'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.warning,
+                                      side: const BorderSide(
+                                          color: AppColors.warning),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 10),
+                                    ),
                                   ),
                                 ),
-                              ),
+                            ],
                             if ((user?.isGuard == true ||
                                 user?.isAdmin == true))
                               SizedBox(
@@ -289,6 +325,61 @@ class LogbookTab extends ConsumerWidget {
                                 ),
                               ),
                           ],
+                          if (!v.isActive &&
+                              user?.isResident == true &&
+                              v.hasLeftFlat &&
+                              v.isVendor) ...[
+                            const SizedBox(height: 10),
+                            if (v.isRated)
+                              Container(
+                                width: double.infinity,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: AppColors.success
+                                      .withValues(alpha: 0.12),
+                                  borderRadius:
+                                      BorderRadius.circular(AppRadii.sm),
+                                  border: Border.all(
+                                      color: AppColors.success
+                                          .withValues(alpha: 0.3)),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.check_circle_rounded,
+                                        color: AppColors.success, size: 16),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Duty Rated (${v.rating}★)',
+                                      style: const TextStyle(
+                                        color: AppColors.success,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () =>
+                                      showRateDutyDialog(context, ref, v),
+                                  icon: const Icon(Icons.star_rounded,
+                                      color: AppColors.warning, size: 18),
+                                  label: const Text('Rate Service / Duty'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.warning,
+                                    side: const BorderSide(
+                                        color: AppColors.warning),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ],
                       ),
                     );
@@ -323,13 +414,17 @@ class LogbookTab extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      v.name,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Text(
+                        v.name,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const SizedBox(width: 8),
                     StatusBadge(status: v.status),
                   ],
                 ),
@@ -356,7 +451,9 @@ class LogbookTab extends ConsumerWidget {
                         ref.invalidate(homeRecentVisitorsProvider);
                         if (ctx.mounted) {
                           Navigator.pop(ctx);
-                          await showRateDutyDialog(context, ref, v);
+                          if (v.isVendor) {
+                            await showRateDutyDialog(context, ref, v);
+                          }
                         }
                       },
                       style: ElevatedButton.styleFrom(
@@ -365,19 +462,48 @@ class LogbookTab extends ConsumerWidget {
                       ),
                       child: const Text('Mark Visitor Left My Flat'),
                     ),
-                  if (user?.isResident == true && v.leftFlatTime != null)
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        showRateDutyDialog(context, ref, v);
-                      },
-                      icon: const Icon(Icons.star_rounded, color: Colors.black),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.warning,
-                        foregroundColor: Colors.black,
+                  if (user?.isResident == true && v.leftFlatTime != null && v.isVendor) ...[
+                    if (v.isRated)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(AppRadii.sm),
+                          border: Border.all(
+                              color: AppColors.success.withValues(alpha: 0.3)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.check_circle_rounded,
+                                color: AppColors.success, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Duty Rated (${v.rating}★)',
+                              style: const TextStyle(
+                                color: AppColors.success,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          showRateDutyDialog(context, ref, v);
+                        },
+                        icon:
+                            const Icon(Icons.star_rounded, color: Colors.black),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.warning,
+                          foregroundColor: Colors.black,
+                        ),
+                        label: const Text('Rate Service / Duty'),
                       ),
-                      label: const Text('Rate Service / Duty'),
-                    ),
+                  ],
                   if ((user?.isGuard == true || user?.isAdmin == true))
                     ElevatedButton(
                       onPressed: () async {

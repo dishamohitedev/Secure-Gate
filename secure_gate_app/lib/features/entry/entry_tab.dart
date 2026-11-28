@@ -11,6 +11,7 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/section_header.dart';
+import '../../shared/widgets/marquee_text.dart';
 import '../vendors/vendors_tab.dart' show vendorsListProvider;
 
 final entryQueueProvider =
@@ -263,13 +264,44 @@ class _EntryTabState extends ConsumerState<EntryTab>
           color: Theme.of(context).scaffoldBackgroundColor,
           child: TabBar(
             controller: _tabController,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 14),
             indicatorColor: AppColors.guardPrimary,
             labelColor: AppColors.guardPrimary,
             unselectedLabelColor: AppColors.textDarkSecondary,
             tabs: const [
-              Tab(text: 'Visitor Walk-In'),
-              Tab(text: 'Vendor Entry'),
-              Tab(text: 'Verify OTP / QR'),
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.person_add_alt_1_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Visitor Walk-In'),
+                  ],
+                ),
+              ),
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.badge_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Vendor Entry (by ID)'),
+                  ],
+                ),
+              ),
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.qr_code_scanner_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Verify Pass / QR'),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -708,13 +740,17 @@ class _EntryTabState extends ConsumerState<EntryTab>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '${req.name} (${req.flat})',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Text(
+                          '${req.name} (${req.flat})',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      const SizedBox(width: 8),
                       StatusBadge(status: req.status),
                     ],
                   ),

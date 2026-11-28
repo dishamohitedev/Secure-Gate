@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/models/visitor.dart';
 import '../../data/repositories/providers.dart';
+import '../home/home_tab.dart' show homeRecentVisitorsProvider;
+import '../logbook/logbook_tab.dart' show logbookVisitorsProvider;
 import 'vendors_tab.dart';
 
 Future<void> showRateDutyDialog(
@@ -10,6 +12,18 @@ Future<void> showRateDutyDialog(
   WidgetRef ref,
   Visitor v,
 ) async {
+  if (!v.isVendor) {
+    return;
+  }
+  if (v.isRated) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('You have already submitted a rating for this visit.'),
+        backgroundColor: AppColors.info,
+      ),
+    );
+    return;
+  }
   int stars = 5;
   final commentCtrl = TextEditingController();
 
@@ -111,6 +125,8 @@ Future<void> showRateDutyDialog(
                       comment: commentCtrl.text.trim(),
                     );
                     ref.invalidate(vendorsListProvider);
+                    ref.invalidate(logbookVisitorsProvider);
+                    ref.invalidate(homeRecentVisitorsProvider);
                     if (ctx.mounted) {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(

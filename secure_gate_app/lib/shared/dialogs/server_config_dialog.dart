@@ -87,8 +87,13 @@ class _ServerConfigDialogState extends ConsumerState<ServerConfigDialog> {
               children: [
                 ActionChip(
                   avatar: const Icon(Icons.wifi_rounded, size: 16),
-                  label: const Text('PC Wi-Fi (192.168.1.43)', style: TextStyle(fontSize: 11)),
-                  onPressed: () => _applyPreset('http://192.168.1.43:5000/api'),
+                  label: const Text('Current Wi-Fi (10.88.116.89)', style: TextStyle(fontSize: 11)),
+                  onPressed: () => _applyPreset('http://10.88.116.89:5000/api'),
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.wifi_rounded, size: 16),
+                  label: const Text('Home Wi-Fi (192.168.1.42)', style: TextStyle(fontSize: 11)),
+                  onPressed: () => _applyPreset('http://192.168.1.42:5000/api'),
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.usb_rounded, size: 16),
@@ -109,7 +114,7 @@ class _ServerConfigDialogState extends ConsumerState<ServerConfigDialog> {
               controller: _controller,
               decoration: InputDecoration(
                 labelText: 'Backend API URL',
-                hintText: 'http://192.168.1.43:5000/api',
+                hintText: 'http://192.168.1.42:5000/api',
                 prefixIcon: const Icon(Icons.link_rounded),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadii.md),

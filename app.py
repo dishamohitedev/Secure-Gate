@@ -31,7 +31,7 @@ def current_user():
     if h.startswith("Bearer "):
         try:
             data = jwt.decode(h[7:], JWT_SECRET, algorithms=["HS256"])
-            return {k: data.get(k) for k in ("username", "role", "name", "flat")}
+            return {k: data.get(k) for k in ("username", "role", "name", "flat", "society")}
         except jwt.PyJWTError:
             return None
     return session.get("user")
@@ -242,15 +242,44 @@ def init_db():
             except Exception:
                 pass
 
+        # Ensure visitors table has rating and rated_at columns
+        cur = conn.execute("PRAGMA table_info(visitors)").fetchall()
+        v_cols = {r[1] for r in cur}
+        if "rating" not in v_cols:
+            try:
+                conn.execute("ALTER TABLE visitors ADD COLUMN rating INTEGER DEFAULT NULL")
+            except Exception:
+                pass
+        if "rated_at" not in v_cols:
+            try:
+                conn.execute("ALTER TABLE visitors ADD COLUMN rated_at TEXT DEFAULT NULL")
+            except Exception:
+                pass
+
         # Seed default users if table is empty
         cur = conn.execute("SELECT COUNT(*) FROM users")
         if cur.fetchone()[0] == 0:
             users = [
-                ("guard001",      "Guard@123",  "guard",    "Ravi Kumar",    "",      "Green Valley"),
-                ("guard002",      "Guard@456",  "guard",    "Suresh Patil",  "",      "Green Valley"),
-                ("resident_a101", "Res@123",    "resident", "Priya Sharma",  "A-101", "Green Valley"),
-                ("resident_b202", "Res@456",    "resident", "Amit Patel",    "B-202", "Green Valley"),
-                ("admin",         "Admin@123",  "admin",    "Society Admin", "",      "Green Valley"),
+                ("guard001",        "Guard@123",  "guard",    "Ravi Kumar",           "",      "Green Valley"),
+                ("guard002",        "Guard@456",  "guard",    "Suresh Patil",         "",      "Green Valley"),
+                ("resident_a101",   "Res@123",    "resident", "Priya Sharma",         "A-101", "Green Valley"),
+                ("resident_b202",   "Res@456",    "resident", "Amit Patel",           "B-202", "Green Valley"),
+                ("admin",           "Admin@123",  "admin",    "Society Admin",        "",      "Green Valley"),
+                ("sh_admin",        "Admin@123",  "admin",    "Silver Heights Admin", "",      "Silver Heights"),
+                ("sh_guard001",     "Guard@123",  "guard",    "Kavita Verma",         "",      "Silver Heights"),
+                ("sh_resident_101", "Res@123",    "resident", "Rajesh Gupta",         "101",   "Silver Heights"),
+                ("pg_admin",        "Admin@123",  "admin",    "Palm Grove Admin",     "",      "Palm Grove Residency"),
+                ("pg_guard001",     "Guard@123",  "guard",    "Manoj Tiwari",         "",      "Palm Grove Residency"),
+                ("pg_resident_a1",  "Res@123",    "resident", "Sneha Kulkarni",       "A-1",   "Palm Grove Residency"),
+                ("sa_admin",        "Admin@123",  "admin",    "Sunrise Admin",        "",      "Sunrise Apartments"),
+                ("sa_guard001",     "Guard@123",  "guard",    "Vikram Jadhav",        "",      "Sunrise Apartments"),
+                ("sa_resident_1",   "Res@123",    "resident", "Deepak Joshi",         "101",   "Sunrise Apartments"),
+                ("rm_admin",        "Admin@123",  "admin",    "Royal Meadows Admin",  "",      "Royal Meadows"),
+                ("rm_guard001",     "Guard@123",  "guard",    "Sanjay Shinde",        "",      "Royal Meadows"),
+                ("rm_resident_101", "Res@123",    "resident", "Deepak Joshi",         "101",   "Royal Meadows"),
+                ("br_admin",        "Admin@123",  "admin",    "Blue Ridge Admin",     "",      "Blue Ridge Society"),
+                ("br_guard001",     "Guard@123",  "guard",    "Arun More",            "",      "Blue Ridge Society"),
+                ("br_resident_101", "Res@123",    "resident", "Neha Kadam",           "101",   "Blue Ridge Society"),
             ]
             conn.executemany(
                 "INSERT INTO users VALUES (?,?,?,?,?,?)", users)
@@ -370,20 +399,26 @@ def get_user(username):
         row = conn.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
         return row_to_dict(row)
 
-def get_visitors(flat=None, search=None):
+def get_visitors(flat=None, search=None, society=None):
     if FIREBASE:
         q = db.collection("visitors")
         if flat:
             q = q.where("flat", "==", flat)
+        if society:
+            q = q.where("society", "==", society)
         rows = [{"id": d.id, **d.to_dict()} for d in q.stream()]
     else:
         with get_db() as conn:
+            query = "SELECT * FROM visitors WHERE 1=1"
+            params = []
+            if society:
+                query += " AND society=?"
+                params.append(society)
             if flat:
-                rows = rows_to_list(conn.execute(
-                    "SELECT * FROM visitors WHERE flat=? ORDER BY entry_time DESC", (flat,)).fetchall())
-            else:
-                rows = rows_to_list(conn.execute(
-                    "SELECT * FROM visitors ORDER BY entry_time DESC").fetchall())
+                query += " AND flat=?"
+                params.append(flat)
+            query += " ORDER BY entry_time DESC"
+            rows = rows_to_list(conn.execute(query, tuple(params)).fetchall())
     if search:
         s = search.lower()
         rows = [v for v in rows if
@@ -391,12 +426,40 @@ def get_visitors(flat=None, search=None):
                 s in (v.get("phone","") or "").lower() or
                 s in (v.get("flat","") or "").lower() or
                 s in (v.get("purpose","") or "").lower()]
+
+    vendor_phones = set()
+    try:
+        with get_db() as conn:
+            if society:
+                cur = conn.execute("SELECT phone FROM vendors WHERE society=?", (society,)).fetchall()
+            else:
+                cur = conn.execute("SELECT phone FROM vendors").fetchall()
+            for r in cur:
+                if r[0]:
+                    vendor_phones.add(normalize_phone(r[0]))
+    except Exception:
+        pass
+
+    for v in rows:
+        ph = normalize_phone(v.get("phone", ""))
+        name = (v.get("name") or "").lower()
+        purpose = (v.get("purpose") or "").lower()
+        v["is_vendor"] = bool(
+            "[vendor]" in name or
+            "vnd-" in name or
+            (ph and ph in vendor_phones) or
+            purpose.startswith("service:") or
+            "vendor" in purpose
+        )
+
     return rows
 
-def get_blacklist():
+def get_blacklist(society=None):
     if FIREBASE:
         return [d.to_dict() for d in db.collection("blacklist").stream()]
     with get_db() as conn:
+        if society:
+            return rows_to_list(conn.execute("SELECT * FROM blacklist WHERE society=?", (society,)).fetchall())
         return rows_to_list(conn.execute("SELECT * FROM blacklist").fetchall())
 
 
@@ -404,18 +467,21 @@ def normalize_phone(p):
     """Return last 10 digits from input, or empty string if none."""
     return ''.join(re.findall(r"\d", str(p) or ""))[-10:]
 
-def is_blacklisted(phone):
+def is_blacklisted(phone, society=None):
     np = normalize_phone(phone)
-    return any(normalize_phone(b.get("phone","")) == np for b in get_blacklist())
+    return any(normalize_phone(b.get("phone","")) == np for b in get_blacklist(society=society))
 
-def detect_anomalies(visitors):
+def detect_anomalies(visitors, society=None):
     alerts    = []
     p_flats   = {}
     p_count   = {}
-    bl_phones = {normalize_phone(b.get("phone","")) for b in get_blacklist()}
+    bl_phones = {normalize_phone(b.get("phone","")) for b in get_blacklist(society=society)}
     # trusted phone-flat pairs (phone, flat) that residents confirmed
     with get_db() as conn:
-        trusted_rows = rows_to_list(conn.execute("SELECT phone,flat FROM trusted_phones").fetchall())
+        if society:
+            trusted_rows = rows_to_list(conn.execute("SELECT phone,flat FROM trusted_phones WHERE society=?", (society,)).fetchall())
+        else:
+            trusted_rows = rows_to_list(conn.execute("SELECT phone,flat FROM trusted_phones").fetchall())
     trusted_set = {(normalize_phone(t.get("phone","")), t.get("flat","")) for t in trusted_rows}
 
     for v in visitors:
@@ -453,8 +519,9 @@ def detect_anomalies(visitors):
                 message=f"{v['name']} ({v['flat']}) marked left flat — awaiting gate confirmation"))
 
     try:
+        soc = society or "Green Valley"
         with get_db() as conn:
-            missing_rows = rows_to_list(conn.execute("SELECT * FROM missing_parcels ORDER BY id DESC").fetchall())
+            missing_rows = rows_to_list(conn.execute("SELECT * FROM missing_parcels WHERE society=? ORDER BY id DESC", (soc,)).fetchall())
         for m in missing_rows:
             alerts.append(dict(
                 id=f"missing_parcel_{m.get('id')}",
@@ -476,8 +543,9 @@ def detect_anomalies(visitors):
 def list_trusted_phones():
     user, err = require()
     if err: return err
+    soc = user.get("society", "Green Valley")
     with get_db() as conn:
-        rows = rows_to_list(conn.execute("SELECT * FROM trusted_phones ORDER BY id DESC").fetchall())
+        rows = rows_to_list(conn.execute("SELECT * FROM trusted_phones WHERE society=? ORDER BY id DESC", (soc,)).fetchall())
     return jsonify(success=True, trusted=rows)
 
 
@@ -488,13 +556,14 @@ def add_trusted_phone():
     d = request.get_json() or {}
     phone = (d.get("phone") or "").strip()
     flat  = (d.get("flat")  or "").strip()
+    soc   = user.get("society", "Green Valley")
     if not phone or not flat:
         return jsonify(success=False, message="phone and flat are required"), 400
     now = now_iso()
     nphone = normalize_phone(phone)
     with get_db() as conn:
-        conn.execute("INSERT INTO trusted_phones (phone,flat,confirmed_by,confirmed_at) VALUES (?,?,?,?)",
-                     (nphone, flat, user.get("username"), now))
+        conn.execute("INSERT INTO trusted_phones (phone,flat,confirmed_by,confirmed_at,society) VALUES (?,?,?,?,?)",
+                     (nphone, flat, user.get("username"), now, soc))
     return jsonify(success=True)
 
 
@@ -517,6 +586,7 @@ def login():
     username = d.get("username","").strip()
     password = d.get("password","").strip()
     role     = d.get("role","").strip()
+    society_req = d.get("society","").strip()
     if not all([username, password, role]):
         return jsonify(success=False, message="All fields are required"), 400
 
@@ -526,11 +596,29 @@ def login():
     if user.get("role") != role:
         return jsonify(success=False, message=f"This account is not registered as {role}"), 403
 
+    user_society = user.get("society") or "Green Valley"
+    if society_req and user_society.lower() != society_req.lower():
+        return jsonify(
+            success=False,
+            message=f"This account belongs to '{user_society}', not '{society_req}'. Please choose the correct society."
+        ), 403
+
     user_public = dict(username=username, role=role, name=user.get("name"),
-                       flat=user.get("flat", ""))
+                       flat=user.get("flat", ""), society=user_society)
     session["user"] = user_public
     return jsonify(success=True, token=issue_token(user_public),
-                   user={**user_public, "society": user.get("society", "Green Valley")})
+                   user=user_public)
+
+@app.route("/api/societies", methods=["GET"])
+def list_societies():
+    return jsonify(success=True, societies=[
+        "Green Valley",
+        "Palm Grove Residency",
+        "Silver Heights",
+        "Sunrise Apartments",
+        "Royal Meadows",
+        "Blue Ridge Society",
+    ])
 
 @app.route("/api/logout", methods=["POST"])
 def logout():
@@ -553,29 +641,31 @@ def me():
 def list_visitors():
     user, err = require()
     if err: return err
+    soc    = user.get("society", "Green Valley")
     flat   = user.get("flat") if user["role"] == "resident" else None
     search = request.args.get("search","")
-    rows   = get_visitors(flat=flat, search=search)
+    rows   = get_visitors(flat=flat, search=search, society=soc)
     return jsonify(success=True, visitors=rows, total=len(rows))
 
 @app.route("/api/visitors", methods=["POST"])
 def add_visitor():
     user, err = require(["guard","admin"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     d = request.get_json() or {}
     name, phone, flat, purpose = (d.get(k,"").strip() for k in ("name","phone","flat","purpose"))
     if not all([name,phone,flat,purpose]):
         return jsonify(success=False, message="All fields are required"), 400
     if not re.fullmatch(r"\d{10}", phone):
         return jsonify(success=False, message="Phone must be 10 digits"), 400
-    if is_blacklisted(phone):
+    if is_blacklisted(phone, society=soc):
         return jsonify(success=False, message=f"⛔ Phone {phone} is BLACKLISTED. Entry denied."), 403
 
     otp = gen_otp()
     vid = f"v{secrets.token_hex(4)}"
     vis = dict(id=vid, name=name, phone=phone, flat=flat, purpose=purpose,
                entry_time=now_iso(), left_flat_time=None, exit_time=None,
-               status="active", otp=otp, added_by=user["username"])
+               status="active", otp=otp, added_by=user["username"], society=soc)
 
     pre_reg_id = (d.get("pre_reg_id") or "").strip()
 
@@ -586,9 +676,9 @@ def add_visitor():
     else:
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO visitors VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO visitors (id,name,phone,flat,purpose,entry_time,left_flat_time,exit_time,status,otp,added_by,society) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                 (vid, name, phone, flat, purpose, vis["entry_time"],
-                 None, None, "active", otp, user["username"]))
+                 None, None, "active", otp, user["username"], soc))
             if pre_reg_id:
                 conn.execute(
                     "UPDATE pre_registered SET status='used' WHERE id=?",
@@ -658,16 +748,37 @@ def rate_visitor(vid):
             message="Rating is only allowed after the person leaves your home after performing duty."
         ), 400
 
+    # Enforce: once the vendor leaves, resident can give ratings only once (not again and again)
+    if v.get("rating") is not None or v.get("rated_at") is not None:
+        return jsonify(
+            success=False,
+            message="You have already submitted a rating for this visit. Ratings can only be given once."
+        ), 400
+
     if user["role"] == "resident":
         flat = (user.get("flat") or "").strip().upper()
         if (v.get("flat") or "").strip().upper() != flat:
             return jsonify(success=False, message="You can only rate visitors for your flat"), 403
 
     ph = normalize_phone(v.get("phone", ""))
-    now = now_iso()
-    today = datetime.now().strftime("%Y-%m-%d")
+    name = (v.get("name") or "").lower()
+    purpose = (v.get("purpose") or "").lower()
+    is_vendor = bool("[vendor]" in name or "vnd-" in name or purpose.startswith("service:") or "vendor" in purpose)
 
     with get_db() as conn:
+        if not is_vendor and ph:
+            v_check = conn.execute("SELECT 1 FROM vendors WHERE phone=?", (ph,)).fetchone()
+            if v_check:
+                is_vendor = True
+
+        if not is_vendor:
+            return jsonify(
+                success=False,
+                message="Rating is only allowed for service vendors, not personal visitors."
+            ), 400
+
+        now = now_iso()
+        today = datetime.now().strftime("%Y-%m-%d")
         v_row = conn.execute("SELECT * FROM vendors WHERE phone=?", (ph,)).fetchone()
         if not v_row:
             v_row = conn.execute("SELECT * FROM vendors WHERE LOWER(name)=LOWER(?)", (v.get("name",""),)).fetchone()
@@ -680,13 +791,14 @@ def rate_visitor(vid):
             conn.execute("UPDATE vendors SET ratings=?, visits=visits+1, last_seen=? WHERE id=?",
                          (json.dumps(ratings), today, vendor_id))
         else:
+            soc = user.get("society", "Green Valley")
             vendor_id = f"vnd{secrets.token_hex(4)}"
-            count = conn.execute("SELECT COUNT(*) FROM vendors").fetchone()[0]
+            count = conn.execute("SELECT COUNT(*) FROM vendors WHERE society=?", (soc,)).fetchone()[0]
             badge = f"VND-{str(count+1).zfill(3)}"
             category = v.get("purpose") or "Service"
             conn.execute(
-                "INSERT INTO vendors (id,name,phone,category,badge,verified,visits,ratings,last_seen,notes) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (vendor_id, v.get("name",""), ph, category, badge, 0, 1, json.dumps([stars]), today, f"Registered via flat {v.get('flat')} visit")
+                "INSERT INTO vendors (id,name,phone,category,badge,verified,visits,ratings,last_seen,notes,society) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (vendor_id, v.get("name",""), ph, category, badge, 0, 1, json.dumps([stars]), today, f"Registered via flat {v.get('flat')} visit", soc)
             )
 
         review_id = f"vr{secrets.token_hex(5)}"
@@ -695,7 +807,10 @@ def rate_visitor(vid):
             (review_id, vendor_id, stars, comment, user.get("username"), user.get("role"), now)
         )
 
-    return jsonify(success=True, message="Rating submitted successfully", vendor_id=vendor_id)
+        # Mark visitor record with duty rating so it can never be rated more than once
+        conn.execute("UPDATE visitors SET rating=?, rated_at=? WHERE id=?", (stars, now, vid))
+
+    return jsonify(success=True, message="Rating submitted successfully", vendor_id=vendor_id, rating=stars)
 
 
 # ─────────────────────────────────────────────────────────
@@ -706,20 +821,23 @@ def rate_visitor(vid):
 def list_pre_registered():
     user, err = require(["resident", "admin"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     with get_db() as conn:
         if user["role"] == "resident":
             rows = rows_to_list(conn.execute(
-                "SELECT * FROM pre_registered WHERE flat=? ORDER BY created_at DESC",
-                (user.get("flat", ""),)).fetchall())
+                "SELECT * FROM pre_registered WHERE flat=? AND society=? ORDER BY created_at DESC",
+                (user.get("flat", ""), soc)).fetchall())
         else:
             rows = rows_to_list(conn.execute(
-                "SELECT * FROM pre_registered ORDER BY created_at DESC LIMIT 100").fetchall())
+                "SELECT * FROM pre_registered WHERE society=? ORDER BY created_at DESC LIMIT 100",
+                (soc,)).fetchall())
     return jsonify(success=True, entries=rows)
 
 @app.route("/api/pre-register", methods=["POST"])
 def pre_register():
     user, err = require(["resident","admin"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     d = request.get_json() or {}
     name, phone, purpose = (d.get(k,"").strip() for k in ("name","phone","purpose"))
     flat = d.get("flat","").strip() or user.get("flat","")
@@ -728,22 +846,22 @@ def pre_register():
         return jsonify(success=False, message="All fields are required"), 400
     if not re.fullmatch(r"\d{10}", phone):
         return jsonify(success=False, message="Phone must be 10 digits"), 400
-    if is_blacklisted(phone):
+    if is_blacklisted(phone, society=soc):
         return jsonify(success=False, message=f"⛔ Phone {phone} is BLACKLISTED"), 403
 
     otp   = gen_otp()
     prid  = f"pr{secrets.token_hex(4)}"
     entry = dict(id=prid, name=name, phone=phone, flat=flat,
                  date=date_, time=time_, purpose=purpose, otp=otp,
-                 status="pending", created_by=user["username"], created_at=now_iso())
+                 status="pending", created_by=user["username"], created_at=now_iso(), society=soc)
     if FIREBASE:
         db.collection("pre_registered").document(prid).set(entry)
     else:
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO pre_registered VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO pre_registered (id,name,phone,flat,date,time,purpose,otp,status,created_by,created_at,society) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                 (prid, name, phone, flat, date_, time_, purpose, otp,
-                 "pending", user["username"], entry["created_at"]))
+                 "pending", user["username"], entry["created_at"], soc))
     return jsonify(success=True, entry=entry, otp=otp)
 
 @app.route("/api/pre-register/verify", methods=["POST"])
@@ -777,11 +895,22 @@ def verify_pre():
 def analytics():
     user, err = require()
     if err: return err
-    all_v   = get_visitors()
+    soc     = user.get("society", "Green Valley")
+    all_v   = get_visitors(society=soc)
     today   = datetime.now().date()
-    today_v = [v for v in all_v if datetime.fromisoformat(v["entry_time"]).date() == today]
-    active  = [v for v in all_v if v.get("status") == "active"]
-    alerts  = detect_anomalies(all_v)
+    if user.get("role") == "resident":
+        flat = (user.get("flat") or "").strip().upper()
+        flat_v = [v for v in all_v if (v.get("flat") or "").strip().upper() == flat]
+        today_v = [v for v in flat_v if datetime.fromisoformat(v["entry_time"]).date() == today]
+        # Active inside their flat means active and hasn't left flat yet
+        active = [v for v in flat_v if v.get("status") == "active" and not v.get("left_flat_time")]
+        total_v = flat_v
+    else:
+        today_v = [v for v in all_v if datetime.fromisoformat(v["entry_time"]).date() == today]
+        active  = [v for v in all_v if v.get("status") == "active"]
+        total_v = all_v
+
+    alerts  = detect_anomalies(all_v, society=soc)
 
     # Filter out acknowledged alerts for THIS user
     with get_db() as conn:
@@ -793,6 +922,13 @@ def analytics():
     visible_alerts = []
     for a in alerts:
         aid = a.get("id")
+        # For PARCEL_MISSING, only match by exact unique alert ID (missing_parcel_<id>)
+        if a.get("type") == "PARCEL_MISSING":
+            if aid and aid in ack_set:
+                continue
+            visible_alerts.append(a)
+            continue
+
         alt_key = f"{a.get('type','')}|{a.get('message','')}"
         if (aid and aid in ack_set) or (alt_key in ack_set):
             continue
@@ -800,12 +936,13 @@ def analytics():
 
     if user["role"] == "resident":
         flat = user.get("flat", "")
+        # All residents across society are notified of missing parcels and emergencies
         visible_alerts = [a for a in visible_alerts
                           if flat in (a.get("flats") or []) or a.get("type") in ("PENDING_GATE_EXIT", "PARCEL_MISSING")]
 
     return jsonify(success=True,
         stats=dict(today_count=len(today_v), active_count=len(active),
-                   total_count=len(all_v),   alert_count=len(visible_alerts)),
+                   total_count=len(total_v),   alert_count=len(visible_alerts)),
         alerts=visible_alerts)
 
 
@@ -818,7 +955,10 @@ def ack_current_alerts():
     inserted = 0
     with get_db() as conn:
         for a in alerts:
-            keys = [k for k in (a.get("id"), f"{a.get('type','')}|{a.get('message','')}") if k]
+            if a.get('type') == 'PARCEL_MISSING':
+                keys = [a.get('id')] if a.get('id') else []
+            else:
+                keys = [k for k in (a.get("id"), f"{a.get('type','')}|{a.get('message','')}") if k]
             for key in keys:
                 try:
                     conn.execute("INSERT OR REPLACE INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
@@ -837,12 +977,14 @@ def ack_single_alert():
     alert_id = d.get('id')
     typ = d.get('type','')
     msg = d.get('message','')
-    key = alert_id or f"{typ}|{msg}"
+    key = alert_id or (f"{typ}|{msg}" if typ != 'PARCEL_MISSING' else None)
+    if not key:
+        return jsonify(success=True)
     with get_db() as conn:
         try:
             conn.execute("INSERT OR REPLACE INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
                          (key, typ, msg, user.get('username'), now_iso()))
-            if alert_id and typ and msg:
+            if alert_id and typ and msg and typ != 'PARCEL_MISSING':
                 conn.execute("INSERT OR REPLACE INTO acknowledged_alerts (alert_key,type,message,acknowledged_by,acknowledged_at) VALUES (?,?,?,?,?)",
                              (f"{typ}|{msg}", typ, msg, user.get('username'), now_iso()))
         except sqlite3.IntegrityError:
@@ -876,11 +1018,12 @@ def delete_ack(aid):
 def list_lockers():
     user, err = require()
     if err: return err
+    soc = user.get("society", "Green Valley")
     if FIREBASE:
         rows = [d.to_dict() for d in db.collection("lockers").stream()]
     else:
         with get_db() as conn:
-            rows = rows_to_list(conn.execute("SELECT * FROM lockers ORDER BY id").fetchall())
+            rows = rows_to_list(conn.execute("SELECT * FROM lockers WHERE society=? ORDER BY id", (soc,)).fetchall())
     if user["role"] == "resident":
         mine = (user.get("flat") or "").strip().upper()
         rows = [
@@ -929,17 +1072,18 @@ def release_locker(lid):
 def report_missing_parcel(lid):
     user, err = require()
     if err: return err
+    soc = user.get("society", "Green Valley")
     d = request.get_json() or {}
     flat = d.get("flat") or user.get("flat", "")
     t = now_iso()
     with get_db() as conn:
         conn.execute(
-            "INSERT INTO missing_parcels (locker_id, flat, reported_by, reported_name, time) VALUES (?,?,?,?,?)",
-            (lid, flat, user.get("username"), user.get("name") or user.get("username"), t)
+            "INSERT INTO missing_parcels (locker_id, flat, reported_by, reported_name, time, society) VALUES (?,?,?,?,?,?)",
+            (lid, flat, user.get("username"), user.get("name") or user.get("username"), t, soc)
         )
         conn.execute(
-            "UPDATE lockers SET status='available', resident=NULL, code=NULL WHERE id=?",
-            (lid,)
+            "UPDATE lockers SET status='available', resident=NULL, code=NULL WHERE id=? AND society=?",
+            (lid, soc)
         )
     return jsonify(success=True)
 
@@ -950,26 +1094,28 @@ def report_missing_parcel(lid):
 
 @app.route("/api/blacklist")
 def list_blacklist():
-    _, err = require(["admin"])
+    user, err = require(["admin"])
     if err: return err
-    return jsonify(success=True, blacklist=get_blacklist())
+    soc = user.get("society", "Green Valley")
+    return jsonify(success=True, blacklist=get_blacklist(society=soc))
 
 @app.route("/api/blacklist", methods=["POST"])
 def add_blacklist():
     user, err = require(["admin"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     d     = request.get_json() or {}
     phone  = d.get("phone","")
     reason = d.get("reason","")
     entry = dict(phone=phone, reason=reason,
-                 added_by=user["username"], date=datetime.now().strftime("%Y-%m-%d"))
+                 added_by=user["username"], date=datetime.now().strftime("%Y-%m-%d"), society=soc)
     if FIREBASE:
         db.collection("blacklist").add(entry)
     else:
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO blacklist (phone,reason,added_by,date) VALUES (?,?,?,?)",
-                (phone, reason, user["username"], entry["date"]))
+                "INSERT INTO blacklist (phone,reason,added_by,date,society) VALUES (?,?,?,?,?)",
+                (phone, reason, user["username"], entry["date"], soc))
     return jsonify(success=True)
 
 @app.route("/api/blacklist/<int:bid>", methods=["DELETE"])
@@ -989,6 +1135,7 @@ def remove_blacklist(bid):
 def emergency():
     user, err = require()
     if err: return err
+    soc = user.get("society", "Green Valley")
     d  = request.get_json() or {}
     # prefer session user for username/role; optionally accept display name/flat from client
     em = dict(
@@ -1000,15 +1147,16 @@ def emergency():
         triggered_flat=(d.get("triggered_flat") or user.get("flat","")),
         role=user.get("role"),
         time=now_iso(),
+        society=soc,
     )
     if FIREBASE:
         db.collection("emergencies").document(em["id"]).set(em)
     else:
         with get_db() as conn:
             conn.execute(
-                "INSERT INTO emergencies (id,type,description,triggered_by,triggered_name,triggered_flat,role,time) VALUES (?,?,?,?,?,?,?,?)",
+                "INSERT INTO emergencies (id,type,description,triggered_by,triggered_name,triggered_flat,role,time,society) VALUES (?,?,?,?,?,?,?,?,?)",
                 (em["id"], em["type"], em["description"],
-                 em["triggered_by"], em.get("triggered_name"), em.get("triggered_flat"), em["role"], em["time"]))
+                 em["triggered_by"], em.get("triggered_name"), em.get("triggered_flat"), em["role"], em["time"], soc))
 
     print(f"\n{'='*48}")
     print(f"  🚨  EMERGENCY  —  {em['type'].upper()}")
@@ -1023,6 +1171,7 @@ def list_emergencies():
     # allow any authenticated user to view recent emergencies
     user, err = require()
     if err: return err
+    soc = user.get("society", "Green Valley")
 
     if FIREBASE:
         rows = [{"id":d.id, **d.to_dict()} for d in
@@ -1031,7 +1180,7 @@ def list_emergencies():
     else:
         with get_db() as conn:
             rows = rows_to_list(conn.execute(
-                "SELECT * FROM emergencies ORDER BY time DESC LIMIT 50").fetchall())
+                "SELECT * FROM emergencies WHERE society=? ORDER BY time DESC LIMIT 50", (soc,)).fetchall())
 
     # enrich each emergency with triggerer's display name and flat (if available)
     enriched = []
@@ -1072,11 +1221,12 @@ def delete_emergency(eid):
 
 @app.route("/api/vendors")
 def list_vendors():
-    _, err = require()
+    user, err = require()
     if err: return err
+    soc = user.get("society", "Green Valley")
     import json
     with get_db() as conn:
-        rows = rows_to_list(conn.execute("SELECT * FROM vendors ORDER BY name").fetchall())
+        rows = rows_to_list(conn.execute("SELECT * FROM vendors WHERE society=? ORDER BY name", (soc,)).fetchall())
         reviews = rows_to_list(conn.execute(
             "SELECT vendor_id, stars, comment, by_user, by_role, created_at FROM vendor_reviews ORDER BY created_at DESC"
         ).fetchall())
@@ -1094,18 +1244,19 @@ def list_vendors():
 def lookup_vendor():
     user, err = require(["guard", "admin", "resident"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     q = (request.args.get("badge") or request.args.get("q") or request.args.get("id") or "").strip()
     if not q:
         return jsonify(success=False, message="Badge, ID, or query parameter required"), 400
     with get_db() as conn:
         row = conn.execute(
-            "SELECT * FROM vendors WHERE UPPER(badge)=UPPER(?) OR UPPER(id)=UPPER(?) OR phone=? OR LOWER(name)=LOWER(?)",
-            (q, q, q, q)
+            "SELECT * FROM vendors WHERE society=? AND (UPPER(badge)=UPPER(?) OR UPPER(id)=UPPER(?) OR phone=? OR LOWER(name)=LOWER(?))",
+            (soc, q, q, q, q)
         ).fetchone()
         if not row:
             row = conn.execute(
-                "SELECT * FROM vendors WHERE UPPER(badge) LIKE UPPER(?) OR LOWER(name) LIKE LOWER(?) LIMIT 1",
-                (f"%{q}%", f"%{q}%")
+                "SELECT * FROM vendors WHERE society=? AND (UPPER(badge) LIKE UPPER(?) OR LOWER(name) LIKE LOWER(?)) LIMIT 1",
+                (soc, f"%{q}%", f"%{q}%")
             ).fetchone()
         if not row:
             return jsonify(success=False, message=f"No vendor found matching '{q}'"), 404
@@ -1122,6 +1273,7 @@ def lookup_vendor():
 def add_vendor():
     user, err = require(["guard","admin","resident"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     import json
     d = request.get_json() or {}
     name     = d.get("name","").strip()
@@ -1134,12 +1286,12 @@ def add_vendor():
         return jsonify(success=False, message="Phone must be 10 digits"), 400
     vid = f"vnd{secrets.token_hex(4)}"
     with get_db() as conn:
-        count = conn.execute("SELECT COUNT(*) FROM vendors").fetchone()[0]
+        count = conn.execute("SELECT COUNT(*) FROM vendors WHERE society=?", (soc,)).fetchone()[0]
         if not badge:
             badge = f"VND-{str(count+1).zfill(3)}"
         conn.execute(
-            "INSERT INTO vendors (id,name,phone,category,badge,verified,visits,ratings,last_seen,notes) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (vid, name, phone, category, badge, 0, 0, "[]", "—", ""))
+            "INSERT INTO vendors (id,name,phone,category,badge,verified,visits,ratings,last_seen,notes,society) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (vid, name, phone, category, badge, 0, 0, "[]", "—", "", soc))
     return jsonify(success=True, id=vid, name=name)
 
 @app.route("/api/vendors/<vid>", methods=["DELETE"])
@@ -1147,6 +1299,7 @@ def remove_vendor(vid):
     _, err = require(["guard","admin"])
     if err: return err
     with get_db() as conn:
+        conn.execute("DELETE FROM vendor_reviews WHERE vendor_id=?", (vid,))
         conn.execute("DELETE FROM vendors WHERE id=?", (vid,))
     return jsonify(success=True)
 
@@ -1232,34 +1385,36 @@ def verify_vendor(vid):
 def list_walkin_queue():
     user, err = require()
     if err: return err
+    soc = user.get("society", "Green Valley")
     with get_db() as conn:
         if user["role"] == "resident":
             rows = rows_to_list(conn.execute(
-                "SELECT * FROM walkin_queue WHERE flat=? AND status='waiting' ORDER BY time DESC",
-                (user.get("flat",""),)).fetchall())
+                "SELECT * FROM walkin_queue WHERE flat=? AND society=? AND status='waiting' ORDER BY time DESC",
+                (user.get("flat",""), soc)).fetchall())
         else:
             rows = rows_to_list(conn.execute(
-                "SELECT * FROM walkin_queue ORDER BY time DESC LIMIT 50").fetchall())
+                "SELECT * FROM walkin_queue WHERE society=? ORDER BY time DESC LIMIT 50", (soc,)).fetchall())
     return jsonify(success=True, queue=rows)
 
 @app.route("/api/walkin-queue", methods=["POST"])
 def add_walkin_request():
     user, err = require(["guard","admin"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     d = request.get_json() or {}
     name, phone, flat, purpose = (d.get(k,"").strip() for k in ("name","phone","flat","purpose"))
     if not all([name,phone,flat,purpose]):
         return jsonify(success=False, message="All fields are required"), 400
     if not re.fullmatch(r"\d{10}", phone):
         return jsonify(success=False, message="Phone must be 10 digits"), 400
-    if is_blacklisted(phone):
+    if is_blacklisted(phone, society=soc):
         return jsonify(success=False, message=f"⛔ Phone {phone} is BLACKLISTED. Entry denied."), 403
     wid = f"wq{secrets.token_hex(4)}"
     t = now_iso()
     with get_db() as conn:
         conn.execute(
-            "INSERT INTO walkin_queue VALUES (?,?,?,?,?,?,?,?,?)",
-            (wid, name, phone, flat, purpose, "waiting", t, user["username"], None))
+            "INSERT INTO walkin_queue (id,name,phone,flat,purpose,status,time,added_by,visitor_id,society) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (wid, name, phone, flat, purpose, "waiting", t, user["username"], None, soc))
     return jsonify(success=True, id=wid, name=name, phone=phone, flat=flat, purpose=purpose,
                    status="waiting", time=t)
 
@@ -1284,6 +1439,7 @@ def decide_walkin(wid):
 def grant_walkin_entry(wid):
     user, err = require(["guard","admin"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     with get_db() as conn:
         row = row_to_dict(conn.execute(
             "SELECT * FROM walkin_queue WHERE id=?", (wid,)).fetchone())
@@ -1294,9 +1450,9 @@ def grant_walkin_entry(wid):
         vid = f"v{secrets.token_hex(4)}"
         t = now_iso()
         conn.execute(
-            "INSERT INTO visitors VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO visitors (id,name,phone,flat,purpose,entry_time,left_flat_time,exit_time,status,otp,added_by,society) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             (vid, row["name"], row["phone"], row["flat"], row["purpose"],
-             t, None, None, "active", otp, user["username"]))
+             t, None, None, "active", otp, user["username"], soc))
         conn.execute(
             "UPDATE walkin_queue SET status='entered', visitor_id=? WHERE id=?", (vid, wid))
     return jsonify(success=True, visitor_id=vid, otp=otp)

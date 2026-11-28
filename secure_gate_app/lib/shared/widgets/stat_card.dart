@@ -53,102 +53,112 @@ class StatCard extends StatelessWidget {
         ? Colors.white
         : (isDark ? AppColors.textDarkPrimary : AppColors.textLightPrimary);
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadii.lg),
-      child: Container(
-        decoration: BoxDecoration(
-          color: solidBg,
-          gradient: cardBg,
-          borderRadius: BorderRadius.circular(AppRadii.lg),
-          border: Border.all(
-            color: hasWaveBg
-                ? Colors.transparent
-                : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark
-                  ? Colors.black.withValues(alpha: 0.3)
-                  : const Color(0xFF00E5BE).withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+    return Container(
+      decoration: BoxDecoration(
+        color: solidBg,
+        gradient: cardBg,
+        borderRadius: BorderRadius.circular(AppRadii.lg),
+        border: Border.all(
+          color: hasWaveBg
+              ? Colors.transparent
+              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+          width: 1,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            // Decorative subtle cityscape/wave background watermark
-            Positioned(
-              right: -8,
-              bottom: -6,
-              child: Opacity(
-                opacity: isDark ? 0.08 : 0.05,
-                child: Icon(
-                  Icons.location_city_rounded,
-                  size: 74,
-                  color: color,
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.3)
+                : const Color(0xFF00E5BE).withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+          child: Stack(
+            children: [
+              // Decorative subtle cityscape/wave background watermark
+              Positioned(
+                right: -8,
+                bottom: -6,
+                child: Opacity(
+                  opacity: isDark ? 0.08 : 0.05,
+                  child: Icon(
+                    Icons.location_city_rounded,
+                    size: 74,
+                    color: color,
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: hasWaveBg
-                              ? Colors.white.withValues(alpha: 0.2)
-                              : color.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(AppRadii.sm),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: hasWaveBg
+                                ? Colors.white.withValues(alpha: 0.2)
+                                : color.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(AppRadii.sm),
+                          ),
+                          child: Icon(
+                            icon,
+                            color: hasWaveBg ? Colors.white : color,
+                            size: 18,
+                          ),
                         ),
-                        child: Icon(
-                          icon,
-                          color: hasWaveBg ? Colors.white : color,
-                          size: 18,
-                        ),
+                        ?trailingIcon,
+                      ],
+                    ),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: titleColor,
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              value,
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: valueColor,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      ?trailingIcon,
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: titleColor,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        value,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: valueColor,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -131,6 +131,7 @@ class CurrentUserNotifier extends AsyncNotifier<User?> {
     required String username,
     required String password,
     required String role,
+    String? society,
   }) async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
@@ -139,6 +140,7 @@ class CurrentUserNotifier extends AsyncNotifier<User?> {
         username: username,
         password: password,
         role: role,
+        society: society,
       );
     });
   }

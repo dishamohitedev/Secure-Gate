@@ -23,6 +23,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _isLoading = false;
+  String _selectedSociety = 'Green Valley';
+  List<String> _societies = [
+    'Green Valley',
+    'Palm Grove Residency',
+    'Silver Heights',
+    'Sunrise Apartments',
+    'Royal Meadows',
+    'Blue Ridge Society',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSocieties();
+    final creds = _defaultCredentials;
+    _usernameController.text = creds.$1;
+    _passwordController.text = creds.$2;
+  }
+
+  Future<void> _loadSocieties() async {
+    try {
+      final repo = ref.read(authRepositoryProvider);
+      final list = await repo.getSocieties();
+      if (mounted && list.isNotEmpty) {
+        setState(() {
+          _societies = list;
+          if (!_societies.contains(_selectedSociety)) {
+            _selectedSociety = _societies.first;
+          }
+        });
+      }
+    } catch (_) {}
+  }
 
   LinearGradient get _roleGradient {
     switch (widget.role.toLowerCase()) {
@@ -51,15 +84,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   (String, String) get _defaultCredentials {
-    switch (widget.role.toLowerCase()) {
-      case 'guard':
-        return ('guard001', 'Guard@123');
-      case 'resident':
-        return ('resident_a101', 'Res@123');
-      case 'admin':
-        return ('admin', 'Admin@123');
-      default:
-        return ('', '');
+    final role = widget.role.toLowerCase();
+    final soc = _selectedSociety.toLowerCase();
+    if (soc.contains('silver')) {
+      if (role == 'guard') return ('sh_guard001', 'Guard@123');
+      if (role == 'resident') return ('sh_resident_101', 'Res@123');
+      return ('sh_admin', 'Admin@123');
+    } else if (soc.contains('palm')) {
+      if (role == 'guard') return ('pg_guard001', 'Guard@123');
+      if (role == 'resident') return ('pg_resident_a1', 'Res@123');
+      return ('pg_admin', 'Admin@123');
+    } else if (soc.contains('sunrise')) {
+      if (role == 'guard') return ('sa_guard001', 'Guard@123');
+      if (role == 'resident') return ('sa_resident_1', 'Res@123');
+      return ('sa_admin', 'Admin@123');
+    } else if (soc.contains('royal')) {
+      if (role == 'guard') return ('rm_guard001', 'Guard@123');
+      if (role == 'resident') return ('rm_resident_101', 'Res@123');
+      return ('rm_admin', 'Admin@123');
+    } else if (soc.contains('blue')) {
+      if (role == 'guard') return ('br_guard001', 'Guard@123');
+      if (role == 'resident') return ('br_resident_101', 'Res@123');
+      return ('br_admin', 'Admin@123');
+    } else {
+      if (role == 'guard') return ('guard001', 'Guard@123');
+      if (role == 'resident') return ('resident_a101', 'Res@123');
+      return ('admin', 'Admin@123');
     }
   }
 
@@ -83,6 +133,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             username: _usernameController.text.trim(),
             password: _passwordController.text.trim(),
             role: widget.role.toLowerCase(),
+            society: _selectedSociety,
           );
       final user = ref.read(currentUserProvider).value;
       if (user != null && mounted) {
@@ -173,6 +224,33 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 32),
+
+                  // Society selector
+                  DropdownButtonFormField<String>(
+                    value: _selectedSociety,
+                    decoration: const InputDecoration(
+                      labelText: 'Select Society',
+                      prefixIcon: Icon(Icons.location_city_rounded),
+                      helperText: 'Choose your residential society',
+                    ),
+                    items: _societies.map((s) {
+                      return DropdownMenuItem<String>(
+                        value: s,
+                        child: Text(s, style: const TextStyle(fontWeight: FontWeight.w500)),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setState(() {
+                          _selectedSociety = val;
+                          final creds = _defaultCredentials;
+                          _usernameController.text = creds.$1;
+                          _passwordController.text = creds.$2;
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
 
                   // Username
                   TextFormField(
@@ -303,6 +381,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Text(
+                              'Society: ',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: isDark
+                                    ? AppColors.textDarkSecondary
+                                    : AppColors.textLightSecondary,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                            Text(
+                              _selectedSociety,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: _roleGradient.colors.first,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
                         Row(
                           children: [
                             Text(

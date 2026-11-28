@@ -17,7 +17,8 @@ import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../core/notifications/alerts_manager.dart';
 import '../../core/notifications/notification_service.dart';
-import '../logbook/logbook_tab.dart' show logbookVisitorsProvider;
+import '../logbook/logbook_tab.dart' show logbookVisitorsProvider, logbookFilterProvider;
+import '../shell/shell_screen.dart' show shellTabProvider;
 import '../vendors/rate_duty_dialog.dart';
 
 // Home state providers
@@ -347,7 +348,7 @@ class _StatsGrid extends ConsumerWidget {
       crossAxisCount: 2,
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
-      childAspectRatio: 1.45,
+      childAspectRatio: 1.32,
       children: [
         // 1. Active Visitors (Hero Card with wave background)
         StatCard(
@@ -355,6 +356,10 @@ class _StatsGrid extends ConsumerWidget {
           value: '${stats.activeCount}',
           icon: Icons.people_outline_rounded,
           hasWaveBg: true,
+          onTap: () {
+            ref.read(logbookFilterProvider.notifier).set('active');
+            ref.read(shellTabProvider.notifier).setTab(2);
+          },
         ),
         // 2. Today's Entries (with arrow indicator icon)
         StatCard(
@@ -367,6 +372,10 @@ class _StatsGrid extends ConsumerWidget {
             color: Color(0xFF00E5BE),
             size: 20,
           ),
+          onTap: () {
+            ref.read(logbookFilterProvider.notifier).set('all');
+            ref.read(shellTabProvider.notifier).setTab(2);
+          },
         ),
         // 3. Total Logs (with document / checklist icon)
         StatCard(
@@ -379,6 +388,10 @@ class _StatsGrid extends ConsumerWidget {
             color: const Color(0xFF00E5BE).withValues(alpha: 0.6),
             size: 20,
           ),
+          onTap: () {
+            ref.read(logbookFilterProvider.notifier).set('all');
+            ref.read(shellTabProvider.notifier).setTab(2);
+          },
         ),
         // 4. Security Alerts (with shield checkmark icon)
         StatCard(
@@ -401,6 +414,9 @@ class _StatsGrid extends ConsumerWidget {
 class _ResidentApprovalsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(alertsManagerProvider, (_, __) {
+      ref.invalidate(homeWalkinQueueProvider);
+    });
     final queueAsync = ref.watch(homeWalkinQueueProvider);
     final tr = ref.watch(translationsProvider);
 
@@ -439,13 +455,17 @@ class _ResidentApprovalsSection extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            req.name,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                          Expanded(
+                            child: Text(
+                              req.name,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          const SizedBox(width: 8),
                           const StatusBadge(status: 'WAITING'),
                         ],
                       ),
@@ -1008,7 +1028,9 @@ class _RecentEntriesSection extends ConsumerWidget {
                                   backgroundColor: AppColors.success,
                                 ),
                               );
-                              await showRateDutyDialog(context, ref, v);
+                              if (v.isVendor) {
+                                await showRateDutyDialog(context, ref, v);
+                              }
                             }
                           },
                           icon: const Icon(Icons.directions_walk_rounded,
@@ -1060,21 +1082,40 @@ class _RecentEntriesSection extends ConsumerWidget {
                             elevation: 0,
                           ),
                         )
-                      else if (user?.isResident == true && v.hasLeftFlat)
+                      else if (user?.isResident == true && v.hasLeftFlat && v.isVendor)
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             StatusBadge(status: effectiveStatus),
                             const SizedBox(width: 6),
-                            IconButton(
-                              constraints: const BoxConstraints(),
-                              padding: const EdgeInsets.all(4),
-                              icon: const Icon(Icons.star_rounded,
-                                  color: AppColors.warning, size: 22),
-                              tooltip: 'Rate Service',
-                              onPressed: () =>
-                                  showRateDutyDialog(context, ref, v),
-                            ),
+                            if (v.isRated)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color:
+                                      AppColors.warning.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  '${v.rating}★',
+                                  style: const TextStyle(
+                                    color: AppColors.warning,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              )
+                            else
+                              IconButton(
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.all(4),
+                                icon: const Icon(Icons.star_rounded,
+                                    color: AppColors.warning, size: 22),
+                                tooltip: 'Rate Service',
+                                onPressed: () =>
+                                    showRateDutyDialog(context, ref, v),
+                              ),
                           ],
                         )
                       else

@@ -12,6 +12,9 @@ class Visitor {
   final String status; // 'active', 'exited'
   final String? otp;
   final String? addedBy;
+  final int? rating;
+  final String? ratedAt;
+  final bool? _isVendorExplicit;
 
   const Visitor({
     required this.id,
@@ -25,11 +28,25 @@ class Visitor {
     this.status = 'active',
     this.otp,
     this.addedBy,
-  });
+    this.rating,
+    this.ratedAt,
+    bool? isVendor,
+  }) : _isVendorExplicit = isVendor;
 
   bool get isActive => status == 'active';
   bool get hasLeftFlat => leftFlatTime != null && leftFlatTime!.isNotEmpty;
   bool get hasExited => exitTime != null && exitTime!.isNotEmpty;
+  bool get isRated => rating != null && rating! > 0;
+
+  bool get isVendor {
+    if (_isVendorExplicit != null) return _isVendorExplicit!;
+    final n = name.toLowerCase();
+    final p = purpose.toLowerCase();
+    return n.contains('[vendor]') ||
+        n.contains('vnd-') ||
+        p.startsWith('service:') ||
+        p.contains('vendor');
+  }
 
   VisitorStatus get visitorStatus => (status == 'exited' || hasExited)
       ? VisitorStatus.exited
@@ -50,6 +67,13 @@ class Visitor {
       status: (json['status'] ?? 'active').toString(),
       otp: json['otp']?.toString(),
       addedBy: json['added_by']?.toString(),
+      rating: json['rating'] is int
+          ? json['rating'] as int
+          : int.tryParse(json['rating']?.toString() ?? ''),
+      ratedAt: json['rated_at']?.toString(),
+      isVendor: json['is_vendor'] is bool
+          ? json['is_vendor'] as bool
+          : null,
     );
   }
 
@@ -66,6 +90,9 @@ class Visitor {
       'status': status,
       'otp': otp,
       'added_by': addedBy,
+      'rating': rating,
+      'rated_at': ratedAt,
+      'is_vendor': isVendor,
     };
   }
 
@@ -81,6 +108,9 @@ class Visitor {
     String? status,
     String? otp,
     String? addedBy,
+    int? rating,
+    String? ratedAt,
+    bool? isVendor,
   }) {
     return Visitor(
       id: id ?? this.id,
@@ -94,6 +124,9 @@ class Visitor {
       status: status ?? this.status,
       otp: otp ?? this.otp,
       addedBy: addedBy ?? this.addedBy,
+      rating: rating ?? this.rating,
+      ratedAt: ratedAt ?? this.ratedAt,
+      isVendor: isVendor ?? this.isVendor,
     );
   }
 }

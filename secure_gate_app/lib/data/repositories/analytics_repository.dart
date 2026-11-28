@@ -4,6 +4,7 @@ import '../models/stats.dart';
 import '../models/security_alert.dart';
 import '../models/emergency.dart';
 import '../models/blacklist_item.dart';
+import '../models/trusted_phone.dart';
 
 abstract class AnalyticsRepository {
   Future<Map<String, dynamic>> getAnalytics();
@@ -22,6 +23,10 @@ abstract class AnalyticsRepository {
   Future<List<BlacklistItem>> getBlacklist();
   Future<void> addBlacklist({required String phone, required String reason});
   Future<void> deleteBlacklist(int id);
+
+  Future<List<TrustedPhone>> getTrustedPhones();
+  Future<void> addTrustedPhone({required String phone, required String flat});
+  Future<void> deleteTrustedPhone(int id);
 }
 
 class ApiAnalyticsRepository implements AnalyticsRepository {
@@ -152,5 +157,35 @@ class ApiAnalyticsRepository implements AnalyticsRepository {
   @override
   Future<void> deleteBlacklist(int id) async {
     await _client.delete('/blacklist/$id');
+  }
+
+  @override
+  Future<List<TrustedPhone>> getTrustedPhones() async {
+    try {
+      final res = await _client.get('/trusted-phones');
+      final data = res.data as Map<String, dynamic>;
+      final list = (data['trusted'] as List? ?? [])
+          .map((t) => TrustedPhone.fromJson(t as Map<String, dynamic>))
+          .toList();
+      return list;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  @override
+  Future<void> addTrustedPhone({
+    required String phone,
+    required String flat,
+  }) async {
+    await _client.post(
+      '/trusted-phones',
+      data: {'phone': phone, 'flat': flat},
+    );
+  }
+
+  @override
+  Future<void> deleteTrustedPhone(int id) async {
+    await _client.delete('/trusted-phones/$id');
   }
 }

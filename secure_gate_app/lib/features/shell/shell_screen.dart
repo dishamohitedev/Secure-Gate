@@ -15,6 +15,15 @@ import '../vendors/vendors_tab.dart';
 import '../analytics/analytics_tab.dart';
 import '../emergency/emergency_sheet.dart';
 
+class ShellTabNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+  void setTab(int index) => state = index;
+}
+
+final shellTabProvider =
+    NotifierProvider.autoDispose<ShellTabNotifier, int>(ShellTabNotifier.new);
+
 class ShellScreen extends ConsumerStatefulWidget {
   const ShellScreen({super.key});
 
@@ -23,8 +32,6 @@ class ShellScreen extends ConsumerStatefulWidget {
 }
 
 class _ShellScreenState extends ConsumerState<ShellScreen> {
-  int _currentIndex = 0;
-
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider).value;
@@ -32,6 +39,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isGuard = user?.isGuard == true;
     final isResident = user?.isResident == true;
+    final currentIndex = ref.watch(shellTabProvider);
 
     // Define tabs per role
     final List<Widget> pages = [];
@@ -132,7 +140,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
       ]);
     }
 
-    final safeIndex = _currentIndex.clamp(0, pages.length - 1);
+    final safeIndex = currentIndex.clamp(0, pages.length - 1);
 
     return Scaffold(
       extendBodyBehindAppBar: false,
@@ -159,55 +167,63 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
             elevation: 0,
             title: Row(
               children: [
-                // App Logo
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF0D2522) : Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF00E5BE).withValues(alpha: 0.25),
-                        blurRadius: 8,
-                        spreadRadius: 1,
+                // App Logo (hidden in resident login on logbook tab)
+                if (!(isResident && safeIndex == 2)) ...[
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF0D2522) : Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00E5BE).withValues(alpha: 0.25),
+                          blurRadius: 8,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.asset(
+                        'assets/icon/app_logo.png',
+                        width: 32,
+                        height: 32,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        user?.society ?? 'Green Valley',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Poppins',
+                          color: isDark ? AppColors.textDarkPrimary : AppColors.textLightPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Secure Gate',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? AppColors.textDarkSecondary : AppColors.textLightSecondary,
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.asset(
-                      'assets/icon/app_logo.png',
-                      width: 32,
-                      height: 32,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      user?.society ?? 'Green Valley',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Poppins',
-                        color: isDark ? AppColors.textDarkPrimary : AppColors.textLightPrimary,
-                      ),
-                    ),
-                    Text(
-                      'Secure Gate',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? AppColors.textDarkSecondary : AppColors.textLightSecondary,
-                        fontFamily: 'Poppins',
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
@@ -273,7 +289,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
         ),
         child: BottomNavigationBar(
           currentIndex: safeIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
+          onTap: (index) => ref.read(shellTabProvider.notifier).setTab(index),
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.transparent,
           elevation: 0,

@@ -8,7 +8,9 @@ abstract class AuthRepository {
     required String username,
     required String password,
     required String role,
+    String? society,
   });
+  Future<List<String>> getSocieties();
   Future<User?> getMe();
   Future<void> logout();
 }
@@ -24,6 +26,7 @@ class ApiAuthRepository implements AuthRepository {
     required String username,
     required String password,
     required String role,
+    String? society,
   }) async {
     final res = await _client.post(
       '/login',
@@ -31,6 +34,7 @@ class ApiAuthRepository implements AuthRepository {
         'username': username,
         'password': password,
         'role': role,
+        if (society != null && society.isNotEmpty) 'society': society,
       },
     );
     final data = res.data as Map<String, dynamic>;
@@ -40,6 +44,29 @@ class ApiAuthRepository implements AuthRepository {
       await _tokenStore.saveToken(token);
     }
     return User.fromJson(userJson, token: token);
+  }
+
+  @override
+  Future<List<String>> getSocieties() async {
+    try {
+      final res = await _client.get('/societies');
+      final data = res.data as Map<String, dynamic>;
+      final list = (data['societies'] as List? ?? [])
+          .map((s) => s.toString())
+          .toList();
+      return list.isNotEmpty
+          ? list
+          : const ['Green Valley', 'Palm Grove Residency', 'Silver Heights'];
+    } catch (_) {
+      return const [
+        'Green Valley',
+        'Palm Grove Residency',
+        'Silver Heights',
+        'Sunrise Apartments',
+        'Royal Meadows',
+        'Blue Ridge Society',
+      ];
+    }
   }
 
   @override

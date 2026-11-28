@@ -198,6 +198,7 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final preRegListAsync = ref.watch(residentPreRegListProvider);
     final vendorsAsync = ref.watch(vendorsListProvider);
     final allVendors = vendorsAsync.value ?? [];
@@ -210,19 +211,26 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
           // Tab switcher for Visitor Pass vs Vendor Pass
           Container(
             margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: AppColors.darkCard,
+              color: isDark
+                  ? const Color(0xFF102E28)
+                  : const Color(0xFFE8FAF6),
               borderRadius: BorderRadius.circular(AppRadii.md),
-              border: Border.all(color: AppColors.darkBorder),
+              border: Border.all(
+                color: isDark ? AppColors.darkBorder : const Color(0xFF99E7DA),
+              ),
             ),
             child: TabBar(
               controller: _tabController,
               indicator: BoxDecoration(
-                color: AppColors.residentPrimary,
-                borderRadius: BorderRadius.circular(AppRadii.md - 2),
+                color: AppColors.secondary,
+                borderRadius: BorderRadius.circular(AppRadii.md - 4),
               ),
               labelColor: Colors.white,
-              unselectedLabelColor: AppColors.textDarkSecondary,
+              unselectedLabelColor: isDark
+                  ? AppColors.textDarkSecondary
+                  : const Color(0xFF0F766E),
               labelStyle:
                   const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               tabs: const [
@@ -334,7 +342,7 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.residentPrimary,
+                                  color: AppColors.primary,
                                 ),
                               ),
                             ],
@@ -349,7 +357,7 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
                             const Icon(
                               Icons.qr_code_rounded,
                               size: 22,
-                              color: AppColors.residentPrimary,
+                              color: AppColors.primary,
                             ),
                           ],
                         ),
@@ -369,7 +377,7 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
 
   Widget _buildVisitorForm() {
     return GlassCard(
-      borderColor: AppColors.residentPrimary.withValues(alpha: 0.4),
+      borderColor: AppColors.primary.withValues(alpha: 0.4),
       child: Form(
         key: _visitorFormKey,
         child: Column(
@@ -480,8 +488,9 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
                     )
                   : const Text('Generate Pass & QR Code'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.residentPrimary,
+                backgroundColor: AppColors.secondary,
                 foregroundColor: Colors.white,
+                elevation: 0,
               ),
             ),
           ],
@@ -769,7 +778,8 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
                   : const Text('Generate Vendor Gate Pass & QR'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.secondary,
-                foregroundColor: Colors.black87,
+                foregroundColor: Colors.white,
+                elevation: 0,
               ),
             ),
           ],
