@@ -88,9 +88,17 @@ class PassScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isVendor = entry.name.contains('[Vendor]') ||
+        entry.purpose.toLowerCase().contains('service') ||
+        entry.purpose.toLowerCase().contains('vendor');
+    final cleanName = entry.name
+        .replaceFirst('[Vendor] ', '')
+        .replaceFirst('[Vendor]', '')
+        .trim();
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Visitor Gate Pass'),
+        title: Text(isVendor ? 'Vendor Gate Pass' : 'Visitor Gate Pass'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_rounded),
           onPressed: () => context.pop(),
@@ -112,28 +120,30 @@ class PassScreen extends StatelessWidget {
                 // Pass Card
                 GlassCard(
                   padding: const EdgeInsets.all(24),
-                  borderColor: AppColors.primary.withValues(alpha: 0.5),
+                  borderColor: isVendor
+                      ? AppColors.secondary.withValues(alpha: 0.5)
+                      : AppColors.primary.withValues(alpha: 0.5),
                   child: Column(
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Column(
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'SECURE GATE PASS',
+                                isVendor ? 'VENDOR GATE PASS' : 'SECURE GATE PASS',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 1,
-                                  color: AppColors.primary,
+                                  color: isVendor ? AppColors.secondary : AppColors.primary,
                                   fontFamily: 'Poppins',
                                 ),
                               ),
                               Text(
-                                'Residential Entry Token',
-                                style: TextStyle(
+                                isVendor ? 'Official Service Entry Token' : 'Residential Entry Token',
+                                style: const TextStyle(
                                   fontSize: 11,
                                   color: AppColors.textDarkSecondary,
                                 ),
@@ -178,14 +188,17 @@ class PassScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        entry.otp,
-                        style: const TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 8,
-                          color: AppColors.primary,
-                          fontFamily: 'Poppins',
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          entry.otp,
+                          style: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 8,
+                            color: isVendor ? AppColors.secondary : AppColors.primary,
+                            fontFamily: 'Poppins',
+                          ),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -193,7 +206,7 @@ class PassScreen extends StatelessWidget {
                       const SizedBox(height: 12),
 
                       // Details rows
-                      _PassDetailRow(label: 'Visitor', value: entry.name),
+                      _PassDetailRow(label: isVendor ? 'Vendor' : 'Visitor', value: cleanName),
                       _PassDetailRow(label: 'Phone', value: entry.phone),
                       _PassDetailRow(label: 'Flat', value: entry.flat),
                       _PassDetailRow(label: 'Purpose', value: entry.purpose),
@@ -209,9 +222,9 @@ class PassScreen extends StatelessWidget {
                 ElevatedButton.icon(
                   onPressed: _sharePass,
                   icon: const Icon(Icons.share_rounded),
-                  label: const Text('Share Pass with Guest'),
+                  label: Text(isVendor ? 'Share Pass with Vendor' : 'Share Pass with Guest'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.residentPrimary,
+                    backgroundColor: isVendor ? AppColors.secondary : AppColors.residentPrimary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
@@ -234,22 +247,31 @@ class _PassDetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textDarkSecondary,
+          SizedBox(
+            width: 80,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textDarkSecondary,
+                fontFamily: 'Poppins',
+              ),
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Poppins',
+              ),
             ),
           ),
         ],

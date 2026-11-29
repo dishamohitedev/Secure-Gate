@@ -11,7 +11,6 @@ import '../../data/repositories/providers.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../../shared/widgets/section_header.dart';
-import '../../shared/widgets/marquee_text.dart';
 import '../vendors/vendors_tab.dart' show vendorsListProvider;
 
 final entryQueueProvider =
@@ -483,7 +482,8 @@ class _EntryTabState extends ConsumerState<EntryTab>
                   // Quick picker dropdown
                   if (allVendors.isNotEmpty) ...[
                     DropdownButtonFormField<Vendor>(
-                      value: _matchedVendor,
+                      key: ValueKey(_matchedVendor?.id),
+                      initialValue: _matchedVendor,
                       decoration: const InputDecoration(
                         labelText: 'Select Registered Vendor',
                         prefixIcon: Icon(Icons.people_outline),
@@ -771,7 +771,7 @@ class _EntryTabState extends ConsumerState<EntryTab>
                           final repo = ref.read(visitorRepositoryProvider);
                           await repo.grantWalkinEntry(req.id);
                           ref.invalidate(entryQueueProvider);
-                          if (context.mounted) {
+                          if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(

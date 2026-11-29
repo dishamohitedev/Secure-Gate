@@ -39,7 +39,7 @@ class Visitor {
   bool get isRated => rating != null && rating! > 0;
 
   bool get isVendor {
-    if (_isVendorExplicit != null) return _isVendorExplicit!;
+    if (_isVendorExplicit != null) return _isVendorExplicit;
     final n = name.toLowerCase();
     final p = purpose.toLowerCase();
     return n.contains('[vendor]') ||

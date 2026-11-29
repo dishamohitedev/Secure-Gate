@@ -227,7 +227,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                   // Society selector
                   DropdownButtonFormField<String>(
-                    value: _selectedSociety,
+                    key: ValueKey(_selectedSociety),
+                    initialValue: _selectedSociety,
                     decoration: const InputDecoration(
                       labelText: 'Select Society',
                       prefixIcon: Icon(Icons.location_city_rounded),

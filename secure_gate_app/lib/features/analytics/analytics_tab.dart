@@ -57,7 +57,7 @@ class AnalyticsTab extends ConsumerWidget {
                   crossAxisCount: 2,
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  childAspectRatio: 1.3,
+                  childAspectRatio: 1.15,
                   children: [
                     StatCard(
                       title: "Today's Traffic",

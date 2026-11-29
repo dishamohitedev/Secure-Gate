@@ -316,7 +316,9 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
                                   ],
                                   Expanded(
                                     child: Text(
-                                      p.name,
+                                      isVendor
+                                          ? p.name.replaceFirst('[Vendor] ', '').replaceFirst('[Vendor]', '').trim()
+                                          : p.name,
                                       style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w600,
@@ -551,7 +553,8 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
             // Registered Vendors Dropdown
             if (allVendors.isNotEmpty) ...[
               DropdownButtonFormField<Vendor>(
-                value: _matchedVendor,
+                key: ValueKey(_matchedVendor?.id),
+                initialValue: _matchedVendor,
                 decoration: const InputDecoration(
                   labelText: 'Select Registered Vendor',
                   prefixIcon: Icon(Icons.storefront_outlined),
@@ -675,10 +678,12 @@ class _PreRegTabState extends ConsumerState<PreRegTab>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '${_matchedVendor!.category} • Badge: ${_matchedVendor!.badge} • 📞 ${_matchedVendor!.phone}',
+                            '${_matchedVendor!.category} • Badge: ${_matchedVendor!.badge} • Ph: ${_matchedVendor!.phone}',
                             style: const TextStyle(
                                 fontSize: 11,
                                 color: AppColors.textDarkSecondary),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 2),
                           Row(

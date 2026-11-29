@@ -751,11 +751,15 @@ class VendorsTab extends ConsumerWidget {
                               children: [
                                 Text(
                                   'Pre-Register ${v.name}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                       fontSize: 17, fontWeight: FontWeight.bold),
                                 ),
                                 Text(
                                   '${v.category} • Badge: ${v.badge}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textDarkSecondary),

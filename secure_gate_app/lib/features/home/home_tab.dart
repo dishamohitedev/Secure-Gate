@@ -348,7 +348,7 @@ class _StatsGrid extends ConsumerWidget {
       crossAxisCount: 2,
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
-      childAspectRatio: 1.32,
+      childAspectRatio: 1.2,
       children: [
         // 1. Active Visitors (Hero Card with wave background)
         StatCard(
@@ -414,7 +414,7 @@ class _StatsGrid extends ConsumerWidget {
 class _ResidentApprovalsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(alertsManagerProvider, (_, __) {
+    ref.listen(alertsManagerProvider, (_, _) {
       ref.invalidate(homeWalkinQueueProvider);
     });
     final queueAsync = ref.watch(homeWalkinQueueProvider);

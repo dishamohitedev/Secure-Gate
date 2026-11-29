@@ -1037,6 +1037,7 @@ def list_lockers():
 def assign_locker(lid):
     user, err = require(["guard","admin"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     resident = (request.get_json() or {}).get("resident","")
     code     = str(secrets.randbelow(9000) + 1000)
     if FIREBASE:
@@ -1045,17 +1046,18 @@ def assign_locker(lid):
     else:
         with get_db() as conn:
             conn.execute(
-                "UPDATE lockers SET status='occupied', resident=?, code=? WHERE id=?",
-                (resident, code, lid))
+                "UPDATE lockers SET status='occupied', resident=?, code=? WHERE id=? AND society=?",
+                (resident, code, lid, soc))
     return jsonify(success=True, code=code)
 
 @app.route("/api/lockers/<int:lid>/release", methods=["POST"])
 def release_locker(lid):
     user, err = require(["guard","admin","resident"])
     if err: return err
+    soc = user.get("society", "Green Valley")
     if user["role"] == "resident":
         with get_db() as conn:
-            l = row_to_dict(conn.execute("SELECT * FROM lockers WHERE id=?", (lid,)).fetchone())
+            l = row_to_dict(conn.execute("SELECT * FROM lockers WHERE id=? AND society=?", (lid, soc)).fetchone())
         if not l or (l.get("resident") or "").strip().upper() != (user.get("flat") or "").strip().upper():
             return jsonify(success=False, message="Not your locker"), 403
     if FIREBASE:
@@ -1064,8 +1066,8 @@ def release_locker(lid):
     else:
         with get_db() as conn:
             conn.execute(
-                "UPDATE lockers SET status='available', resident=NULL, code=NULL WHERE id=?",
-                (lid,))
+                "UPDATE lockers SET status='available', resident=NULL, code=NULL WHERE id=? AND society=?",
+                (lid, soc))
     return jsonify(success=True)
 
 @app.route("/api/lockers/<int:lid>/report-missing", methods=["POST"])

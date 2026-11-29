@@ -165,6 +165,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
           child: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
+            titleSpacing: 10,
             title: Row(
               children: [
                 // App Logo (hidden in resident login on logbook tab)
@@ -193,7 +194,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                 ],
                 Expanded(
                   child: Column(
@@ -205,7 +206,7 @@ class _ShellScreenState extends ConsumerState<ShellScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'Poppins',
                           color: isDark ? AppColors.textDarkPrimary : AppColors.textLightPrimary,
