@@ -12,10 +12,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from werkzeug.security import generate_password_hash, check_password_hash
 
-# Serve frontend from same folder as app.py
-FRONTEND_DIR = os.path.dirname(os.path.abspath(__file__))
-
-app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
+app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "securegate-dev-secret-change-in-prod")
 
 JWT_SECRET = os.environ.get("JWT_SECRET", app.secret_key)
@@ -58,14 +55,10 @@ app.config.update(
 
 CORS(app, supports_credentials=True, origins=["http://127.0.0.1:5000", "http://localhost:5000"])
 
-# ── Serve frontend HTML/CSS/JS files ──────────────────────
+# ── API Root ──────────────────────────────────────────────
 @app.route("/")
-def serve_index():
-    return send_from_directory(FRONTEND_DIR, "index.html")
-
-@app.route("/<path:filename>")
-def serve_static(filename):
-    return send_from_directory(FRONTEND_DIR, filename)
+def api_root():
+    return jsonify(success=True, name="Secure Gate API Server", status="online")
 
 # ─────────────────────────────────────────────────────────
 # Firebase initialisation (optional)

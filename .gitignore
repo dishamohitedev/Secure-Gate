@@ -13,6 +13,8 @@ flask_session/
 
 # Database (contains real visitor data — do not commit)
 secure_gate.db
+*.db-shm
+*.db-wal
 
 # Firebase credentials (never commit this!)
 serviceAccountKey.json
