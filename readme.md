@@ -10,6 +10,12 @@
 
 Secure Gate is a full-stack, multi-tenant mobile security platform engineered to modernize gate operations, visitor tracking, parcel management, and emergency response in residential housing societies. Built with a reactive **Flutter mobile client** and a high-performance **Python Flask REST API**, Secure Gate eliminates paper visitor logs, prevents lobby parcel theft, and provides verifiable gate security.
 
+<p align="center">
+  <a href="https://github.com/dishamohitedev/Secure-Gate/releases/latest">
+    <img src="https://img.shields.io/badge/📲%20Download%20Android%20APK-v1.0.0-3DDC84?style=for-the-badge&logo=android&logoColor=white" height="42" alt="Download APK" />
+  </a>
+</p>
+
 ---
 
 ## 📱 App Previews
