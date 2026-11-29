@@ -6,6 +6,7 @@
 [![Flask](https://img.shields.io/badge/Flask-REST_API-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL_Mode-003B57?logo=sqlite&logoColor=white)](https://sqlite.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.0.0-3DDC84?logo=android&logoColor=white)](https://github.com/dishamohitedev/Secure-Gate/releases/latest)
 
 Secure Gate is a full-stack, multi-tenant mobile security platform engineered to modernize gate operations, visitor tracking, parcel management, and emergency response in residential housing societies. Built with a reactive **Flutter mobile client** and a high-performance **Python Flask REST API**, Secure Gate eliminates paper visitor logs, prevents lobby parcel theft, and provides verifiable gate security.
 
